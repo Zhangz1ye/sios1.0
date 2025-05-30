@@ -1,0 +1,112 @@
+/* src/assets/styles/global.css */
+
+/* ------------------------------
+   Tailwind CSS 核心层叠样式
+------------------------------ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------
+   自定义全局基础样式
+------------------------------ */
+/* 全局盒模型 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 全局背景与字体 */
+body {
+  @apply bg-sciFiDark text-sciFiSilver antialiased;
+  font-family: 'Rajdhani', sans-serif;
+  line-height: 1.6;
+}
+
+/* 标题样式 */
+h1, h2, h3, h4, h5, h6 {
+  @apply font-orbitron text-sciFiBlue;
+  line-height: 1.2;
+}
+
+h1 { @apply text-3xl md:text-4xl; }
+h2 { @apply text-2xl md:text-3xl; }
+h3 { @apply text-xl md:text-2xl; }
+
+/* 按钮全局样式（可选，可覆盖 Tailwind 组件） */
+.btn {
+  @apply rounded-md font-medium transition-colors;
+  padding: 0.5rem 1rem;
+}
+
+.btn-primary {
+  @apply bg-sciFiBlue text-sciFiDark hover:bg-sciFiBlue/90;
+}
+
+.btn-danger {
+  @apply bg-sciFiRed text-white hover:bg-sciFiRed/90;
+}
+
+/* 卡片容器样式 */
+.card {
+  @apply bg-sciFiDark/80 border border-sciFiBlue/20 rounded-lg p-4 shadow-glow-blue;
+  backdrop-filter: blur(8px);
+}
+
+/* 滚动条样式（Webkit 内核） */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-sciFiDark;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-sciFiBlue rounded-md;
+}
+
+/* 动画全局禁用（用于调试或性能优化） */
+.no-animations * {
+  animation-play-state: paused !important;
+}
+
+/* ------------------------------
+   自定义组件样式（可扩展）
+------------------------------ */
+/* 全息卡片特效 */
+.hologram-effect {
+  @apply relative;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(139, 92, 246, 0.1));
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.3), 0 0 30px rgba(139, 92, 246, 0.2);
+}
+
+/* 战术地图网格线 */
+.tactical-grid {
+  @apply bg-grid-pattern bg-grid;
+}
+
+/* 数据流动粒子效果（配合 JS 动态生成） */
+.particle-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(45deg, rgba(14, 165, 233, 0.8), rgba(139, 92, 246, 0.6));
+  filter: blur(1px);
+  animation: ripple 1.5s linear infinite;
+}
+
+/* 节点脉冲效果 */
+.node-pulse {
+  @apply absolute inset-0 bg-sciFiBlue/20 rounded-full;
+  opacity: 0;
+  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.node-pulse:nth-child(2) {
+  animation-delay: -1.5s;
+}

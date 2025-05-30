@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify
-from flask_jwt_extended import jwt_required
+# from flask_jwt_extended import jwt_required
 from models import  Cluster, Drone, Task, Region, Log, ClusterTaskRegion
 
 bp = Blueprint('dashboard', __name__)

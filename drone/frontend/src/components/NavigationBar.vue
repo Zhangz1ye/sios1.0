@@ -38,6 +38,7 @@ const navItems = [
   { path: '/object', label: 'Object Detecting', icon: '/src/assets/icons/object.png' },
   { path: '/swarm', label: 'Swarm Control', icon: '/src/assets/icons/swarm.png' },
   { path: '/setting', label: 'Setting', icon: '/src/assets/icons/setting.png' },
+  {  path: '/test', label: 'Test',icon:'/test-tube.svg'}
 ];
 </script>
 

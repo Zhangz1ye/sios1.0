@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
+# from flask_jwt_extended import jwt_required
 from models import Region, MapDir, ClusterTaskRegion
 
 bp = Blueprint('map', __name__)

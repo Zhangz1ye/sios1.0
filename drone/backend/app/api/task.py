@@ -1,6 +1,6 @@
 import json
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
+# from flask_jwt_extended import jwt_required
 from models.log import Log
 from models import Task, ClusterTaskRegion, Cluster, Region
 from extensions import db

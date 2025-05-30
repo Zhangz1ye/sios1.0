@@ -6,6 +6,16 @@ export default defineConfig({
   plugins: [vue()],
 })
 
+// module.exports = {
+//   css: {
+//     loaderOptions: {
+//       postcss: {
+//         postcssOptions: require('./tailwind.config.js'), // 关联 Tailwind 配置
+//       },
+//     },
+//   },
+// };
+
 // export default defineConfig({
 // plugins: [vue()],
 // server: {
