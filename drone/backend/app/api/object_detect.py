@@ -1,9 +1,10 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 import json
+from flask_cors import CORS
 
 bp = Blueprint('object', __name__)
-
+CORS(bp, origins=["http://localhost:5173"])
 @bp.route('/detections', methods=['GET'])
 #@jwt_required(optional=True)
 def get_detections():

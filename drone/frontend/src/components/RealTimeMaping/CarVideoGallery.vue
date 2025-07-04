@@ -27,11 +27,11 @@
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue';
 
 // 小车视频流配置列表（可动态生成）
-const videoStreams = ref([
-  { id: 'A01', wsUrl: 'ws://localhost:8080/stream/A01' },
-  { id: 'B02', wsUrl: 'ws://localhost:8080/stream/B02' },
-  { id: 'C03', wsUrl: 'ws://localhost:8080/stream/C03' },
-]);
+// const videoStreams = ref([
+//   { id: 'A01', wsUrl: 'ws://localhost:8080/stream/A01' },
+//   { id: 'B02', wsUrl: 'ws://localhost:8080/stream/B02' },
+//   { id: 'C03', wsUrl: 'ws://localhost:8080/stream/C03' },
+// ]);
 
 const canvasRefs = []; // canvas DOM 引用列表
 const sockets = []; // 主视图 socket 列表
@@ -41,38 +41,38 @@ const previewCanvas = ref(null); // 预览 canvas 引用
 const previewSocket = ref(null); // 预览 socket
 
 // 建立 WebSocket 并将图像绘制到 canvas
-function setupWebSocket(stream, canvas) {
-  const ctx = canvas.getContext('2d');
-  const socket = new WebSocket(stream.wsUrl);
-  socket.binaryType = 'arraybuffer';
+// function setupWebSocket(stream, canvas) {
+//   const ctx = canvas.getContext('2d');
+//   const socket = new WebSocket(stream.wsUrl);
+//   socket.binaryType = 'arraybuffer';
 
-  socket.onmessage = (event) => {
-    const blob = new Blob([event.data], { type: 'image/jpeg' });
-    const img = new Image();
-    img.onload = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    };
-    img.src = URL.createObjectURL(blob);
-  };
+//   socket.onmessage = (event) => {
+//     const blob = new Blob([event.data], { type: 'image/jpeg' });
+//     const img = new Image();
+//     img.onload = () => {
+//       ctx.clearRect(0, 0, canvas.width, canvas.height);
+//       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+//     };
+//     img.src = URL.createObjectURL(blob);
+//   };
 
-  socket.onerror = (e) => console.error(`WebSocket error (${stream.id}):`, e);
-  socket.onclose = () => console.warn(`WebSocket closed (${stream.id})`);
+//   socket.onerror = (e) => console.error(`WebSocket error (${stream.id}):`, e);
+//   socket.onclose = () => console.warn(`WebSocket closed (${stream.id})`);
 
-  return socket;
-}
+//   return socket;
+// }
 
 // 点击小车视频显示大图
-function showPreview(id) {
-  previewStream.value = id;
-  nextTick(() => {
-    const stream = videoStreams.value.find(s => s.id === id);
-    const canvas = previewCanvas.value;
-    canvas.width = 640;
-    canvas.height = 480;
-    previewSocket.value = setupWebSocket(stream, canvas);
-  });
-}
+// function showPreview(id) {
+//   previewStream.value = id;
+//   nextTick(() => {
+//     const stream = videoStreams.value.find(s => s.id === id);
+//     const canvas = previewCanvas.value;
+//     canvas.width = 640;
+//     canvas.height = 480;
+//     previewSocket.value = setupWebSocket(stream, canvas);
+//   });
+// }
 
 // 关闭大图预览
 function closePreview() {
@@ -84,15 +84,15 @@ function closePreview() {
 }
 
 // 初始化所有小车视频 canvas 和 socket
-onMounted(() => {
-  videoStreams.value.forEach((stream, index) => {
-    const canvas = canvasRefs[index];
-    canvas.width = 320;
-    canvas.height = 240;
-    const socket = setupWebSocket(stream, canvas);
-    sockets.push(socket);
-  });
-});
+// onMounted(() => {
+//   videoStreams.value.forEach((stream, index) => {
+//     const canvas = canvasRefs[index];
+//     canvas.width = 320;
+//     canvas.height = 240;
+//     const socket = setupWebSocket(stream, canvas);
+//     sockets.push(socket);
+//   });
+// });
 
 // 卸载时关闭所有 socket
 onBeforeUnmount(() => {
@@ -108,14 +108,21 @@ onBeforeUnmount(() => {
   gap: 1rem;
   padding: 1rem;
 }
+/* 单个视频块容器 */
 .video-container {
+  flex: 1; /* 平均占据空间 */
+  max-width: 25%; /* 可选限制最大宽度，例如最多显示4个并排 */
+  height: 100%;
   background: #0a0a0a;
   border: 1px solid #00ffcc;
   border-radius: 10px;
   padding: 0.5rem;
-  cursor: pointer;
-  transition: transform 0.2s;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+
 .video-container:hover {
   transform: scale(1.03);
 }
@@ -123,13 +130,16 @@ onBeforeUnmount(() => {
   color: #00ffcc;
   font-family: 'Orbitron', monospace;
   font-size: 14px;
+  text-align: center;
   margin-bottom: 0.25rem;
 }
+/* 视频画布适应父容器高度 */
 .video-canvas {
-  width: 320px;
-  height: 240px;
+  width: 100%;
+  height: 100%;
   background: black;
   border-radius: 6px;
+  object-fit: contain;
 }
 
 /* 预览层 */

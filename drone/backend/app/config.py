@@ -3,7 +3,7 @@ import os
 class Config:
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = (
-        "mysql+pymysql://root:123456@localhost:3306/drone_swarm?charset=utf8mb4"
+        "mysql+pymysql://root:123456@127.0.0.1:3306/distributed_sys?charset=utf8mb4"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # JWT 配置

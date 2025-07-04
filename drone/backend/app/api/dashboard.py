@@ -1,9 +1,10 @@
 from flask import Blueprint, jsonify
 # from flask_jwt_extended import jwt_required
-from models import  Cluster, Drone, Task, Region, Log, ClusterTaskRegion
-
+from models.all import  Cluster, Device, Task, Region, RegionTask
+from extensions import db
+from flask_cors import CORS
 bp = Blueprint('dashboard', __name__)
-
+CORS(bp, origins=["http://localhost:5173"])
 def model_to_dict(obj, fields=None):
     """将SQLAlchemy模型转换为字典"""
     if not obj:
@@ -20,7 +21,7 @@ def model_to_dict(obj, fields=None):
 def get_dashboard_summary():
     """获取仪表盘概览数据"""
     cluster_count = Cluster.query.count()
-    drone_count = Drone.query.count()
+    device_count = Device.query.count()
     task_count = Task.query.count()
     region_count = Region.query.count()
     
@@ -31,7 +32,7 @@ def get_dashboard_summary():
     
     return jsonify({
         'cluster_count': cluster_count,
-        'drone_count': drone_count,
+        'device_count': device_count,
         'task_count': task_count,
         'region_count': region_count,
         'active_clusters': active_clusters,
@@ -44,9 +45,9 @@ def get_dashboard_summary():
 def get_dashboard_stats():
     """获取仪表盘统计数据"""
     battery_stats = db.session.query(
-        db.func.avg(Drone.battery),
-        db.func.min(Drone.battery),
-        db.func.max(Drone.battery)
+        db.func.avg(Device.battery),
+        db.func.min(Device.battery),
+        db.func.max(Device.battery)
     ).first()
     
     return jsonify({

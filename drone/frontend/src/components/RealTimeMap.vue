@@ -36,8 +36,18 @@
       </div>
 
       <!-- 右侧栏 -->
-      <div class="sidebar right-sidebar slam-dashboard">
-        <Process :completion="completion" :buildRate="buildRate" />
+      <div class="right-sidebars-container">
+
+        <div class="sidebar right-top-sidebar slam-dashboard">
+          <Process :completion="completion" :buildRate="buildRate" />
+        </div> <!-- 右下角新边栏 -->
+
+        <div class="sidebar right-bottom-sidebar">
+          <!-- 这里插入你要添加的新组件，比如： -->
+          <!-- <TaskAssignModal /> -->
+          <NotificationPanel />
+        </div>
+
       </div>
     </div>
   </div>
@@ -50,6 +60,19 @@ import DroneInfoCard from './RealTimeMaping/DroneInfoCard.vue';
 import FleetStatusCircle from './RealTimeMaping/FleetStatus.vue';
 import GodViewMap from './track/GodViewMap.vue';
 import CarVideoGallery from './RealTimeMaping/CarVideoGallery.vue';
+import TaskAssignModal from './TaskAssignModal.vue'
+import NotificationPanel from './RealTimeMaping/NotificationPanel.vue';
+import { useTaskStore } from '../store/taskStore';
+
+const taskStore = useTaskStore();
+const drones = taskStore.assignedDrones;
+const region = taskStore.assignedRegion;
+const type = taskStore.taskType;
+
+console.log('任务类型：', type);
+console.log('无人机列表：', drones);
+console.log('目标区域：', region);
+
 
 const completion = ref(0.42);
 const buildRate = ref(312);
@@ -94,6 +117,51 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.bottom-right-sidebar {
+  position: absolute;
+  right: 2%;
+  bottom: calc(2% + var(--video-offset, 0px));
+  width: 22%;
+  height: 20vh;
+  padding: 1rem;
+  background-color: rgba(0, 20, 30, 0.6);
+  border: 1px solid #00ffff88;
+  border-radius: 12px;
+  box-shadow: 0 0 12px #00ffff44;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease-in-out;
+  max-width: 360px;
+}
+
+/* 左侧边栏 */
+.left-sidebars-container {
+  position: absolute;
+  left: 2%;
+  top: calc(15% + var(--video-offset, 0px));
+  height: 65%;
+  width: 18%;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  transition: top 0.5s ease-in-out;
+}
+
+/* 左侧边栏 */
+.right-sidebars-container {
+  position: absolute;
+  right: 2%;
+  top: calc(15% + var(--video-offset, 0px));
+  height: 65%;
+  width: 18%;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  transition: top 0.5s ease-in-out;
+}
+
 .real-time-map-container {
   display: flex;
   flex-direction: column;
@@ -119,7 +187,7 @@ onMounted(() => {
 .video-player-container {
   width: 100%;
   height: 0;
-  background-color: rgba(10, 10, 30, 0.8);
+  /* background-color: rgba(10, 10, 30, 0.8); */
   z-index: 15;
   display: flex;
   align-items: center;
@@ -131,14 +199,18 @@ onMounted(() => {
 .video-player-container.expanded {
   height: 15vh;
   padding: 10px;
+  overflow: hidden;
+  /* 防止滚动 */
 }
 
+/* 视频排列容器，横向滚动、一行不换行 */
 .video-placeholder {
   display: flex;
-  gap: 10px;
+  justify-content: space-between;
+  /* 均匀分布 */
+  align-items: center;
   height: 100%;
-  width: 100%;
-  overflow-x: auto;
+  gap: 10px;
 }
 
 .header-container {
@@ -156,13 +228,16 @@ onMounted(() => {
 }
 
 .glow-title {
-  font-size: 2.8rem;
+  font-size: 2.8 rem;
   background: linear-gradient(45deg, #00ffff, #00ccff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   text-shadow: 0 0 12px rgba(0, 255, 255, 0.6);
   letter-spacing: 2px;
+  margin-top: 0;
+  margin-bottom: 0;
+
 }
 
 .toggle-video-btn {
@@ -209,11 +284,21 @@ onMounted(() => {
 }
 
 .left-bottom-sidebar {
-  height: 40%;
+  height: 60%;
   margin-bottom: 10%;
 }
 
 /* 右侧边栏 */
+.right-top-sidebar {
+  height: 70%;
+  /* margin-bottom: 5%; */
+}
+
+.right-bottom-sidebar {
+  height: 40%;
+  margin-bottom: 10%;
+}
+
 .right-sidebar {
   position: absolute;
   right: 2%;

@@ -14,10 +14,10 @@ export const fetchRegions = async () => {
   }
 };
 
-export const assignIdentifyTask = async (swarmId, regions) => {
+export const assignIdentifyTask = async (drone_ids, regions) => {
   try {
-    const response = await api.post('/task/identify_regions_with_swarm', {
-      swarm_id: swarmId,
+    const response = await api.post('/task/identify_regions_with_drones', {
+      drone_ids: drone_ids,
       regions: regions
     });
     console.log('分配识别任务成功:', response.data);

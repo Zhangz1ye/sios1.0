@@ -7,24 +7,57 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import Konva from 'konva'
 
 const stageContainer = ref(null)
 const statusText = ref('阶段：任务初始化')
+let stage, layer
+let animations = []
+let observer
 
-onMounted(() => {
-  const stage = new Konva.Stage({
-    container: stageContainer.value,
-    width: 800,
-    height: 600,
+const baseSize = { width: 800, height: 600 }
+const scaleState = ref(1)
+
+// 拖拽 + 缩放模式
+function enablePanAndZoom() {
+  stage.draggable(true)
+
+  stageContainer.value.addEventListener('wheel', (e) => {
+    e.preventDefault()
+    const oldScale = scaleState.value
+    const scaleBy = 1.05
+    const mousePointTo = {
+      x: stage.getPointerPosition().x / oldScale - stage.x() / oldScale,
+      y: stage.getPointerPosition().y / oldScale - stage.y() / oldScale,
+    }
+
+    const newScale = e.deltaY < 0 ? oldScale * scaleBy : oldScale / scaleBy
+    scaleState.value = newScale
+    stage.scale({ x: newScale, y: newScale })
+
+    const newPos = {
+      x: -(mousePointTo.x - stage.getPointerPosition().x / newScale) * newScale,
+      y: -(mousePointTo.y - stage.getPointerPosition().y / newScale) * newScale,
+    }
+
+    stage.position(newPos)
+    stage.batchDraw()
   })
+}
 
-  const layer = new Konva.Layer()
-  stage.add(layer)
+// 响应式更新画布布局
+function updateStageLayout() {
+  if (!stage || !stageContainer.value) return
+  const width = stageContainer.value.clientWidth
+  const height = stageContainer.value.clientHeight
+  stage.width(width)
+  stage.height(height)
+}
 
+// 创建动画与图层
+function createScene(layer) {
   const connectionLines = []
-  const animations = []
 
   const masterNode = new Konva.Circle({
     x: 400,
@@ -65,7 +98,6 @@ onMounted(() => {
     imageObj.src = '/car.svg'
     layer.add(carIcon)
 
-    // 呼吸光动画
     const glowAnim = new Konva.Animation((frame) => {
       const scale = 1 + 0.05 * Math.sin(frame.time * 0.005)
       carIcon.scale({ x: scale, y: scale })
@@ -99,12 +131,10 @@ onMounted(() => {
 
   statusText.value = '阶段：任务初始化'
 
-  let leader = null
   setTimeout(() => {
     statusText.value = '阶段：投票选举控制节点'
-
     const chosen = Math.floor(Math.random() * taskNodes.length)
-    leader = taskNodes[chosen]
+    const leader = taskNodes[chosen]
     leader.icon.stroke('#ff0')
     leader.icon.shadowColor('#ff0')
     leader.icon.shadowBlur(20)
@@ -130,12 +160,12 @@ onMounted(() => {
 
         const dotToLeader = new Konva.Circle({ radius: 4, fill: '#0f0' })
         layer.add(dotToLeader)
-        let p1 = { x: node.x, y: node.y }, p2 = { x: leader.x, y: leader.y }, prog = 0
+        let prog = 0
         const a1 = new Konva.Animation(() => {
           prog += 0.02
           if (prog > 1) prog = 0
-          dotToLeader.x(p1.x + (p2.x - p1.x) * prog)
-          dotToLeader.y(p1.y + (p2.y - p1.y) * prog)
+          dotToLeader.x(node.x + (leader.x - node.x) * prog)
+          dotToLeader.y(node.y + (leader.y - node.y) * prog)
         }, layer)
         a1.start()
         animations.push(a1)
@@ -144,12 +174,12 @@ onMounted(() => {
 
     const dotToMaster = new Konva.Circle({ radius: 4, fill: '#0ff' })
     layer.add(dotToMaster)
-    let p3 = { x: leader.x, y: leader.y }, p4 = { x: 400, y: 100 }, prog2 = 0
+    let prog2 = 0
     const a2 = new Konva.Animation(() => {
       prog2 += 0.015
       if (prog2 > 1) prog2 = 0
-      dotToMaster.x(p3.x + (p4.x - p3.x) * prog2)
-      dotToMaster.y(p3.y + (p4.y - p3.y) * prog2)
+      dotToMaster.x(leader.x + (400 - leader.x) * prog2)
+      dotToMaster.y(leader.y + (100 - leader.y) * prog2)
     }, layer)
     a2.start()
     animations.push(a2)
@@ -159,7 +189,6 @@ onMounted(() => {
 
   setTimeout(() => {
     statusText.value = '阶段：任务执行中'
-
     taskNodes.forEach((node, idx) => {
       const car = new Konva.Circle({
         x: node.x,
@@ -173,26 +202,50 @@ onMounted(() => {
     })
     layer.draw()
   }, 4000)
+}
 
-  layer.draw()
+onMounted(() => {
+  stage = new Konva.Stage({
+    container: stageContainer.value,
+    width: baseSize.width,
+    height: baseSize.height,
+    draggable: true,
+  })
+
+  layer = new Konva.Layer()
+  stage.add(layer)
+
+  createScene(layer)
+
+  updateStageLayout()
+  enablePanAndZoom()
+
+  observer = new ResizeObserver(updateStageLayout)
+  observer.observe(stageContainer.value)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  animations.forEach(a => a.stop())
 })
 </script>
 
 <style scoped>
 .modal-sci-fi {
-  background: radial-gradient(#001, #000);
-  border: 2px solid #0ff;
-  box-shadow: 0 0 20px #0ff;
-  border-radius: 20px;
-  padding: 20px;
   position: relative;
-  width: 820px;
-  height: 620px;
+  width: 100%;
+  height: 100%;
+  background: transparent;
 }
+
 .canvas-container {
-  width: 800px;
-  height: 600px;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  cursor: grab;
 }
+
 .status-label {
   position: absolute;
   bottom: 10px;
@@ -200,18 +253,14 @@ onMounted(() => {
   font-size: 16px;
   color: #0ff;
   font-family: 'Orbitron', sans-serif;
+  pointer-events: none;
 }
+
 .close-btn {
   position: absolute;
   top: 10px;
   right: 10px;
+  z-index: 10;
 }
-.btn-sci-fi {
-  background: #222;
-  color: #0ff;
-  border: 1px solid #0ff;
-  padding: 10px 20px;
-  font-family: 'Orbitron', sans-serif;
-  border-radius: 8px;
-}
+
 </style>

@@ -1,9 +1,9 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
-from models import Log
+from flask_cors import CORS
 
 bp = Blueprint('setting', __name__)
-
+CORS(bp, origins=["http://localhost:5173"])
 def model_to_dict(obj, fields=None):
     """将SQLAlchemy模型转换为字典"""
     if not obj:

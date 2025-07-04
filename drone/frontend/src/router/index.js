@@ -7,7 +7,9 @@ const routes = [
   { path: '/object', name: 'ObjectDetecting', component: () => import('../views/ObjectDetecting.vue') },
   { path: '/swarm', name: 'SwarmControl', component: () => import('../views/SwarmControl.vue') },
   { path: '/setting', name: 'Setting', component: () => import('../views/Setting.vue') },
-  { path: '/test', name: 'Testing', component: () => import('../views/Test.vue') },
+  // { path: '/test', name: 'Testing', component: () => import('../views/Test.vue') },
+  { path: '/test', name: 'Testing', component: () => import('../components/video.vue') },
+  {path: '/management', name: 'Management', component: () => import('../views/management.vue') },
 ];
 
 const router = createRouter({
