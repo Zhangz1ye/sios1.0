@@ -10,6 +10,7 @@
     "tailwind": "tailwindcss"
   },
   "dependencies": {
+    "axios": "^1.10.0",
     "cytoscape": "^3.32.0",
     "d3": "^7.9.0",
     "echarts": "^5.6.0",

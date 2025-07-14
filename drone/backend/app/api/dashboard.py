@@ -55,3 +55,24 @@ def get_dashboard_stats():
         'battery_min': battery_stats[1],
         'battery_max': battery_stats[2]
     })    
+
+@bp.route('/device_list', methods=['GET'])
+#@jwt_required(optional=True)   
+def get_device_list():
+    """获取设备列表"""
+    devices = Device.query.all()
+    device_list = []
+    for dev in devices:
+        device_list.append({
+            "id":dev.DNo,
+            "name": dev.name,
+            "status": dev.status,
+            "device_class": dev.device_class.name if dev.device_class else None,
+            "role": dev.role.name if dev.role else None
+        })
+    return jsonify({
+        "code":0,
+        "msg":"success",
+        "data": device_list
+    })
+    

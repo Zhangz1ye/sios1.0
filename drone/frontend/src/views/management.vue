@@ -399,7 +399,6 @@ body {
     /* 全尺寸背景 */
     position: relative;
     /* 为子元素定位提供基准 */
-
 }
 
 .head h1 {
