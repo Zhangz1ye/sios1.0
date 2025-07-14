@@ -1,7 +1,7 @@
 import eventlet
 eventlet.monkey_patch()
 from flask import Flask
-from flask_socketio import SocketIO
+from  import SocketIO
 from flask_cors import CORS
 from extensions import db
 from api import dashboard, task, mapping, object_detect, swarm, setting

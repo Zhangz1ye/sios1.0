@@ -61,7 +61,17 @@
               
             </div>
             <div class="section bottom-section">
-              异常预警
+              <div class="section_header">
+                异常预警
+              </div>
+              <div class="section_main2">
+                <div class="section_main_left1">
+                  
+                </div>
+                <div class="section_main_right1">
+                  
+                </div>
+              </div>
             </div>
           </div>
           <button class="niceButton6 edge-button left-btn" @click="toggleLeft">
@@ -708,7 +718,7 @@ a {
  
   margin: 5px 0; /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
-  background-image: url('/img/kuang4.png');
+  background-image: url('/img/kuang8.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
@@ -745,14 +755,26 @@ a {
   box-sizing: border-box; /* 避免 padding 或 border 撑大 */
   padding: 5px; /* 内容区域的内边距 */
   /* 主体区域的背景 */
-  /* background-color: rgba(255, 0, 0, 0.4);  */
+  background-color: rgba(255, 0, 0, 0.4); 
   height: 100%; /* 主体区域的高度 */
 }
 .section_main_left{
   flex: 4; /* 左部分占 4/10 的宽度 */
-  /* background-color: rgba(72, 0, 255, 0.4);  */
+  background-color: rgba(72, 0, 255, 0.4); 
 }
-
+.section_main_right1,
+.section_main_left1{
+  flex: 6; /* 右部分占 6/10 的宽度 */
+  box-sizing: border-box; /* 避免 padding 或 border 撑大 */
+  padding: 5px; /* 内容区域的内边距 */
+  /* 主体区域的背景 */
+  background-color: rgba(255, 0, 0, 0.4); 
+  height: 100%; /* 主体区域的高度 */
+}
+.section_main_right1{
+  flex: 4; /* 左部分占 4/10 的宽度 */
+  background-color: rgba(72, 0, 255, 0.4); 
+}
 .middle-section {
   height: 33.3%; 
 }
