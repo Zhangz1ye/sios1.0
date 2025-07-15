@@ -27,12 +27,12 @@
         <div class="task-map-container">
           <div id="task-map"></div>
           
-          <div v-if="showLeft" class="overlay left-overlay">
+          <div v-show="showLeft" class="overlay left-overlay">
             <div class="section top-section">
               监控视频
             </div>
             <div class="section middle-section">
-              <div class="section_header">
+              <div class="section_header warning-info">
                 设备列表
               </div>
               <div class="section_main">
@@ -61,15 +61,19 @@
               
             </div>
             <div class="section bottom-section">
-              <div class="section_header">
+              <div class="section_header warning-info">
                 异常预警
               </div>
-              <div class="section_main2">
+               <div class="section_main2">
                 <div class="section_main_left1">
-                  
+                  <div id="echart3" style="width: 100%; height: 120px; margin-top: 20px;"></div>
                 </div>
-                <div class="section_main_right1">
+                <div class="section_main_right1 warning-info">
+                  <span class="warning-label"> 当前预警数 </span>
                   
+                  <span class="warning-number">{{ currentWarningCount }}</span>
+                  <span class="warning-label">累计预警数</span>
+                  <span class="warning-number">{{ totalWarningCount }}</span>
                 </div>
               </div>
             </div>
@@ -77,13 +81,13 @@
           <button class="niceButton6 edge-button left-btn" @click="toggleLeft">
           {{ showLeft ? '←' : '→' }}
           </button>
-          <div class="overlay right-overlay" v-if="showRight">
+          <div class="overlay right-overlay" v-show="showRight">
             
             <div class="section top-section">
               地图全景缩略图
             </div>
             <div class="section middle-section">
-              <div class="section_header">
+              <div class="section_header warning-info">
                 任务进度
               </div>
               <div class="section_main2">
@@ -96,17 +100,31 @@
                 </div>
               </div>
             </div>
-            <div class="section bottom-section">
+            <div class="section bottom-section warning-info">
               任务效能分析
+              <div id="echart6" style="width: 100%; height:100%; margin-top: 10px;"></div>
             </div>
           </div>
           <button class="niceButton6 edge-button right-btn" @click="toggleRight">
           {{ showRight ? '→' : '←' }}
           </button>
-          <div class="overlay bottom-overlay" v-if="showBottom">
+          <div class="overlay bottom-overlay" v-show="showBottom">
             
             <div class="section">
-              算力与存储
+              <div class="section_header warning-info">
+                算力与存储
+              </div>
+              <div class="section_main2">
+                <div class="section_main_left2 warning-info">
+                   <div id="echart4" style="width: 100%; height:100%; margin-top: 10px;"></div>
+                    <span class="warning-label" style="text-align: center;margin-top: 0px;"> CPU使用率(%) </span>
+                </div>
+                <div class="section_main_right2 warning-info">
+                  <div id="echart5" style="width: 100%; height: 100%;"></div>
+                  <span class="warning-label" style="text-align: center;margin-top: 0px;"> 内存占用 </span>
+                  <!-- <p style="text-align: center; color:#FFF;; margin-top: -10px;">存储占用率</p> -->
+                </div>
+              </div>
             </div>
             <div class="section">
               电量与信号
@@ -150,6 +168,8 @@ export default {
       showRight: true,
       showBottom: true ,
       deviceList: [],
+      currentWarningCount: 0,
+      totalWarningCount: 13
     };
   },
   mounted() {
@@ -165,18 +185,15 @@ export default {
     this.$nextTick(()=>{
       this.initEchart1();
       this.initEchart2();
+      this.initEchart3();
+      this.initEchart4();
+      this.initEchart5();
+      this.initEchart6();
     })
   },
   beforeUnmount() {
     clearInterval(this.timer);
-    if (this.echart1) {
-    window.removeEventListener('resize', this.echart1.resize);
-    this.echart1.dispose();
-    }
-    if (this.echart2) {
-      window.removeEventListener('resize', this.echart2.resize);
-      this.echart2.dispose();
-    }
+    this.disposeEcharts();
   },
   methods: {
     updateTime() {
@@ -207,16 +224,18 @@ export default {
     toggleRight() {
       this.showRight = !this.showRight;
       if(this.showRight){
-        if(this.echart1){
-          this.echart1.resize();
-        }
-        if(this.echart2){
-          this.echart2.resize();
-        }
+        this.$nextTick(()=>{
+          this.resizeEcharts();
+        });
       }
     },
     toggleBottom() {
       this.showBottom = !this.showBottom;
+      if(this.showRight){
+        this.$nextTick(()=>{
+          this.resizeEcharts();
+        });
+      }
     },
     // 使用axios获取设备列表
     fetchDeviceList() {
@@ -394,8 +413,485 @@ export default {
      };
       this.echart2.setOption(option);
       window.addEventListener('resize', () => this.echart2.resize());
+    },
+    initEchart3(){
+      this.echart3 = echarts.init(document.getElementById('echart3'));
+      const option = {
+  //  backgroundColor: '#00265f',
+          tooltip: {
+              trigger: 'axis',
+              axisPointer: {
+                  type: 'shadow'
+              }
+          },
+          grid: {
+              left: '0%',
+          top:'10px',
+              right: '0%',
+              bottom: '4%',
+            containLabel: true
+          },
+          xAxis: [{
+              type: 'category',
+                data: ['设备故障', '通信中断', '电量不足', '任务超时'],
+              axisLine: {
+                  show: true,
+              lineStyle: {
+                      color: "rgba(255,255,255,.1)",
+                      width: 1,
+                      type: "solid",
+                    
+                  },
+              },
+          
+              axisTick: {
+                  show: false,
+              },
+          axisLabel:  {
+                      interval: 0,
+                    // rotate:50,
+                      show: true,
+                      splitNumber: 15,
+                      textStyle: {
+                color: "rgba(255,255,255,.6)",
+                          fontSize: '9',
+                      },
+                  },
+          }],
+          yAxis: [{
+              type: 'value',
+              name: '预警数量',
+              nameTextStyle:{
+                color: "rgba(255,255,255,.1)",
+                fontSize: '10',
+              },
+              nameLocation: 'middle',
+              nameGap: 10,
+              axisLabel: {
+                //formatter: '{value} %'
+            show:true,
+            textStyle: {
+                color: "rgba(255,255,255,.6)",
+                          fontSize: '12',
+                      },
+              },
+              axisTick: {
+                  show: false,
+              },
+              axisLine: {
+                  show: true,
+                  lineStyle: {
+                      color: "rgba(255,255,255,.1	)",
+                      width: 1,
+                      type: "solid"
+                  },
+              },
+              splitLine: {
+                  lineStyle: {
+                    color: "rgba(255,255,255,.1)",
+                  }
+              }
+          }],
+          series: [
+          {
+              type: 'bar',
+              data: [1, 6, 2, 4],
+              barWidth:'60%', //柱子宽度
+            // barGap: 1, //柱子之间间距
+              itemStyle: {
+                  normal: {
+                      color:'#2f89cf',
+                      opacity: 1,
+              barBorderRadius: 5,
+                  }
+              }
+          }
+          
+        ]
+      };
+      this.echart3.setOption(option);
+      window.addEventListener('resize', () => this.echart3.resize());
+    },
+    initEchart4(){
+      this.echart4 = echarts.init(document.getElementById('echart4'));
+      const option = {
+        title: {
+
+            x: "center",
+            bottom: 0,
+            text: 30,
+            subtext: '',
+            textStyle: {
+              fontWeight: 'normal',
+              fontSize: 18,
+              color: "#fff"
+            },
+          },
+          tooltip: {
+            show: true,
+          
+          
+          },
+          series: [
+              {
+                  type: 'gauge',
+                  radius:'110%',  
+                  center: ['50%', '55%'],
+                  splitNumber: 10, //刻度数量
+                  min: 0,
+                  max:100,
+                  startAngle: 225,
+            endAngle: -45,
+                  axisLine: {
+                      show: true,
+                      lineStyle: {
+                          width: 5,
+                          shadowBlur: 0,
+                          color: [
+                              [1, '#2ea7ff']
+                          ]
+                      }
+                  },
+                  axisTick: {
+                      show: false,
+                      lineStyle: {
+                          color: '#8f8f8f',
+                          width: 1
+                      },
+                      length: -7,
+                      splitNumber: 5
+                  },
+                  splitLine: {
+                      show: true,
+                      length: -7,
+                      lineStyle: {
+                          color: "rgba(255,255,255,.2)",
+                      }
+                  },
+                  axisLabel: {
+                      distance:5,
+                show:false,
+              textStyle: {
+                
+                fontSize: 5,
+                color: "rgba(255,255,255,.6)",
+              }
+
+                  },
+                  pointer: { //仪表盘指针
+                      show: 0
+                  },
+                  detail: {
+                      show: false
+                  },
+                  data: [{
+                      name: "",
+                      value: 100
+                  }]
+              } ,
+              
+          {
+            name: 'CPU',
+            type: 'gauge',
+            startAngle: 225,
+            endAngle: -45,
+            radius: '80%',
+          center: ['50%', '55%'], // 默认全局居中  
+            
+            min: 0,
+            max: 100,
+
+            axisLine: {
+              show: false,
+              lineStyle: {
+                width:10,
+                shadowBlur: 0,
+                color: [
+                
+                  [1, '#2ea7ff']
+                ]
+              }
+            },
+            axisTick: {
+                      show: false,
+                      
+                  },
+            splitLine: {
+              show: false,
+              length: 20,
+
+            },
+
+            axisLabel: {
+                show:false
+            },
+            pointer: {
+              show: true,
+              length: '75%',
+                      width: 4
+            },
+            detail: {
+                      show:false,
+              offsetCenter: [0, 0],
+              textStyle: {
+                fontSize: 10
+              }
+            },
+            itemStyle: {
+                  normal: {
+                      color: "#2ea7ff",
+                      
+                  }
+              },
+            data: [{
+              name: "",
+              value: Math.floor(30)
+            }]
+          }]
+      };
+      this.echart4.setOption(option);
+      window.addEventListener('resize', () => this.echart4.resize());
+    },
+    initEchart5(){
+      this.echart5 = echarts.init(document.getElementById('echart5'));
+      const option = {
+      title: {
+        text: '14%',
+        x: 'center',
+        y: 'center',
+        textStyle: {
+          fontWeight: 'normal',
+          color: '#0580f2',
+          fontSize: 24
+        }
+      },
+      color: ['rgba(176, 212, 251, .1)'],
+      series: [
+        {
+          name: 'Line 1',
+          type: 'pie',
+          clockWise: true,
+          radius: ['75%', '85%'],
+          itemStyle: {
+            normal: {
+              label: { show: false },
+              labelLine: { show: false }
+            }
+          },
+          hoverAnimation: false,
+          data: [
+            {
+              value: 14,
+              name: '01',
+              itemStyle: {
+                normal: {
+                  color: {
+                    colorStops: [
+                      {
+                        offset: 0,
+                        color: '#00cefc'
+                      },
+                      {
+                        offset: 1,
+                        color: '#367bec'
+                      }
+                    ]
+                  },
+                  label: { show: false },
+                  labelLine: { show: false }
+                }
+              }
+            },
+            {
+              name: '86',
+              value: 86 // 注意：这里原来是20，应该是补足剩余的百分比
+            }
+          ]
+        }
+      ],
+    };
+      this.echart5.setOption(option);
+      window.addEventListener('resize', () => this.echart5.resize());
+    },
+    initEchart6(){
+      this.echart6 = echarts.init(document.getElementById('echart6'));
+      const option = {
+        grid: {
+          top: 45,
+          bottom: "15%"
+        },
+        legend: {
+          data: ["任务完成次数", "任务完成率"],
+          right: "20%",
+          itemWidth: 18,
+          itemHeight: 12,
+          textStyle: {
+            color: "#fff"
+          }
+        },
+        xAxis: {
+          data: [
+            "1月",
+            "2月",
+            "3月",
+            "4月",
+            "5月",
+            "6月",
+            "7月",
+            "8月",
+            "9月",
+            "10月",
+            "11月",
+            "12月"
+          ],
+          axisLine: {
+            show: false,
+            lineStyle: {
+              color: "#07bffb"
+            }
+          },
+          axisTick: {
+            show: false
+          },
+          axisLabel: {
+            interval: 0
+          }
+        },
+        yAxis: [
+          {
+            name: "次数",
+            axisLine: {
+              show: false,
+              lineStyle: {
+                color: "#07bffb"
+              }
+            },
+            splitLine: {
+              show: false
+            },
+            axisTick: {
+              show: false
+            },
+            interval: 5,
+            min: 0,
+            max: 20,
+            position: "left"
+          },
+          {
+            name: "完成率(%)",
+            max: 100,
+            min: 0,
+            axisLabel: {
+              formatter: "{value}"
+            },
+            axisLine: {
+              show: false,
+              lineStyle: {
+                color: "#07bffb"
+              }
+            },
+            splitLine: {
+              show: false
+            },
+            axisTick: {
+              show: false
+            },
+            position: "right"
+          }
+        ],
+        series: [
+          {
+            name: "任务完成次数",
+            type: "bar",
+            barWidth: "40%",
+            barGap: 5,
+            itemStyle: {
+              normal: {
+                color: new echarts.graphic.LinearGradient(
+                  0,
+                  0,
+                  0,
+                  1,
+                  [
+                    {
+                      offset: 0,
+                      color: "#00fecc"
+                    },
+                    {
+                      offset: 0.8,
+                      color: "#2690cf"
+                    }
+                  ],
+                  false
+                )
+              }
+            },
+            data: [2.5, 5.4, 6.4, 4.4, 5.7, 11, 12, 10, 8, 14, 18, 19]
+          },
+          {
+            name: "任务完成率",
+            type: "line",
+            itemStyle: {
+              color: "#fff"
+            },
+            yAxisIndex: 1,
+            data: [10, 8, 36, 12, 24, 16, 48, 32, 18, 14, 66, 70]
+          }
+        ]
+      };
+      this.echart6.setOption(option);
+      window.addEventListener('resize', () => this.echart6.resize());
+    }
+  },
+
+  resizeEcharts(){
+    if(this.echart1){
+          this.echart1.resize();
+        }
+        if(this.echart2){
+          this.echart2.resize();
+        }
+        if(this.echart3){
+          this.echart3.resize();
+        }
+        if(this.echart4){
+          this.echart4.resize();
+        }
+        if(this.echart5){
+          this.echart5.resize();
+        }
+        if(this.echart6){
+          this.echart6.resize();
+        }
+  },
+
+  disposeEcharts(){
+    if (this.echart1) {
+    window.removeEventListener('resize', this.echart1.resize);
+    this.echart1.dispose();
+    }
+    if (this.echart2) {
+      window.removeEventListener('resize', this.echart2.resize);
+      this.echart2.dispose();
+    }
+    if (this.echart3) {
+      window.removeEventListener('resize', this.echart3.resize);
+      this.echart3.dispose();
+    }
+    if (this.echart4) {
+      window.removeEventListener('resize', this.echart4.resize);
+      this.echart4.dispose();
+    }
+    if (this.echart5) {
+      window.removeEventListener('resize', this.echart5.resize);
+      this.echart5.dispose();
+    }
+    if (this.echart6) {
+      window.removeEventListener('resize', this.echart6.resize);
+      this.echart6.dispose();
     }
   }
+
 };
 
 
@@ -719,6 +1215,7 @@ a {
   margin: 5px 0; /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
   background-image: url('/img/kuang8.png');
+  background-image: url('/img/kuang5.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
@@ -755,25 +1252,37 @@ a {
   box-sizing: border-box; /* 避免 padding 或 border 撑大 */
   padding: 5px; /* 内容区域的内边距 */
   /* 主体区域的背景 */
-  background-color: rgba(255, 0, 0, 0.4); 
+  /* background-color: rgba(255, 0, 0, 0.4);  */
   height: 100%; /* 主体区域的高度 */
 }
 .section_main_left{
   flex: 4; /* 左部分占 4/10 的宽度 */
-  background-color: rgba(72, 0, 255, 0.4); 
+  /* background-color: rgba(72, 0, 255, 0.4);  */
 }
-.section_main_right1,
-.section_main_left1{
-  flex: 6; /* 右部分占 6/10 的宽度 */
+.section_main_left1,
+.section_main_right1{
+  flex: 4; /* 右部分占 6/10 的宽度 */
   box-sizing: border-box; /* 避免 padding 或 border 撑大 */
   padding: 5px; /* 内容区域的内边距 */
   /* 主体区域的背景 */
-  background-color: rgba(255, 0, 0, 0.4); 
+  /* background-color: rgba(255, 0, 0, 0.4);  */
   height: 100%; /* 主体区域的高度 */
 }
-.section_main_right1{
-  flex: 4; /* 左部分占 4/10 的宽度 */
-  background-color: rgba(72, 0, 255, 0.4); 
+.section_main_left1{
+  flex: 6; /* 左部分占 4/10 的宽度 */
+  /* background-color: rgba(72, 0, 255, 0.4);  */
+}
+.section_main_left2,
+.section_main_right2{
+  flex: 1; /* 右部分占 6/10 的宽度 */
+  box-sizing: border-box; /* 避免 padding 或 border 撑大 */
+  padding: 0px; /* 内容区域的内边距 */
+  /* 主体区域的背景 */
+  /* background-color: rgba(255, 0, 0, 0.4);  */
+  height: 100%; /* 主体区域的高度 */
+}
+.section_main_left2{
+  /* background-color: rgba(72, 0, 255, 0.4);  */
 }
 .middle-section {
   height: 33.3%; 
@@ -825,5 +1334,23 @@ a {
   background-color: rgba(34, 0, 255, 0.3);
 }
 
+.warning-info{
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
 
+.warning-label{
+  font-size:14px;
+  color : rgba(255,255,255,0.6);
+  margin-bottom: 5px;
+}
+
+.warning-number{
+  font-size: 24px;
+  font-weight:bold;
+  color :#FF4500;
+  margin-bottom:18px;
+}
 </style>
