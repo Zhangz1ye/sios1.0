@@ -1215,7 +1215,6 @@ a {
   margin: 5px 0; /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
   background-image: url('/img/kuang8.png');
-  background-image: url('/img/kuang5.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
