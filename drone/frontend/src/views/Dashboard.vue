@@ -29,7 +29,17 @@
           
           <div v-show="showLeft" class="overlay left-overlay">
             <div class="section top-section">
-              监控视频
+              <div class="section_header warning-info">
+                监控视频
+              </div>
+              <div class="section_main">
+              <div class="video-grid">
+                <video src="/videos/test1.mp4" controls autoplay muted></video>
+                <video src="/videos/test2.mp4" controls autoplay muted></video>
+                <video src="/videos/test1.mp4" controls autoplay muted></video>
+                <video src="/videos/test2.mp4" controls autoplay muted></video>
+              </div>
+            </div>
             </div>
             <div class="section middle-section">
               <div class="section_header warning-info">
@@ -84,12 +94,19 @@
           <div class="overlay right-overlay" v-show="showRight">
             
             <div class="section top-section">
-              地图全景缩略图
+              <div class="section_header warning-info">
+                地图全景缩略图
+
+              </div>
+                <div class="section_main">
+                  <div id="mini-map"></div>
+                </div>
             </div>
             <div class="section middle-section">
               <div class="section_header warning-info">
                 任务进度
               </div>
+
               <div class="section_main2">
                 <div class="section_main_left">
                   <div id="echart1" style="width: 120px; height: 120px;"></div>
@@ -121,14 +138,37 @@
                 </div>
                 <div class="section_main_right2 warning-info">
                   <div id="echart5" style="width: 100%; height: 100%;"></div>
-                  <span class="warning-label" style="text-align: center;margin-top: 0px;"> 内存占用 </span>
-                  <!-- <p style="text-align: center; color:#FFF;; margin-top: -10px;">存储占用率</p> -->
+                    <span class="warning-label" style="text-align: center;margin-top: 0px;"> 内存占用 </span>
+            
                 </div>
               </div>
             </div>
             <div class="section">
+              <div class="section_header warning-info">
               电量与信号
+              </div>
+              <div class="section_main2">
+                <div class="section_main_left3 warning-info">
+
+                  <div style="height:90px;">
+                    <el-progress type="dashboard" :percentage="80" status="success">
+                      <template #default="{ percentage }">
+                        <span class="percentage-value">{{ percentage }}%</span>
+                      </template>
+                    </el-progress>
+                  </div>
+                  <span class="warning-label" style="text-align: center;margin-top: 15px;"> 电量 </span>
+                </div>
+                <div class="section_main_right3 warning-info">
+
+
+                  <div id="delayChart" style="width: 100%; height: 90%; "></div>
+                  <span class="warning-label" style="text-align: center;margin-top: -5px;"> 带宽延迟 </span>
+
+                </div>
+              </div>
             </div>
+            
           </div> 
           <button class="niceButton7 edge-button bottom-btn" @click="toggleBottom">
           {{ showBottom ? '↓' : '↑' }}
@@ -169,16 +209,35 @@ export default {
       showBottom: true ,
       deviceList: [],
       currentWarningCount: 0,
-      totalWarningCount: 13
+      totalWarningCount: 13,
+      vehiclePositions: [
+        [10,20],
+        [30,40],
+        [15,11],
+        [77,34]
+      ],
+      
+      signalDelay: 0, // 当前延迟
+      delayData: [], // 记录20s内延迟
+      timeStamps: [], // 对应时间戳
+      delayChart: null,
+
     };
   },
   mounted() {
+    this.initDelayChart(); // ✅ 初始化 delay 折线图
+    this.startUpdatingDelayChart();    
     this.updateTime();
     this.timer = setInterval(this.updateTime, 1000);
     const map = L.map('task-map').setView([22.2559, 113.5411], 15);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 22,
     }).addTo(map);
+
+    const miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 22,
+    }).addTo(miniMap);
      // 加载设备列表
     this.fetchDeviceList();
     // 初始化 echarts
@@ -189,6 +248,10 @@ export default {
       this.initEchart4();
       this.initEchart5();
       this.initEchart6();
+      this.initEchart7();
+      // this.initEchart8();
+      // this.initEchart9();
+      
     })
   },
   beforeUnmount() {
@@ -841,11 +904,375 @@ export default {
       };
       this.echart6.setOption(option);
       window.addEventListener('resize', () => this.echart6.resize());
+    },
+    initEchart7(){
+      this.echart7 = echarts.init(document.getElementById('echart7'));
+      const option = {
+        backgroundColor: 'rgba(0, 0, 139, 0.5)', // 设置背景为半透明深蓝色
+        xAxis: {
+            show: false,
+            min: 0,
+            max: 100,
+            axisLine: {
+                show: false
+            },
+            axisTick: {
+                show: false
+            },
+            splitLine: {
+                show: true,
+                lineStyle: {
+                    color: 'rgba(0, 255, 255, 0.3)', // 半透明浅蓝色线条
+                    width: 1
+                }
+            }
+        },
+        yAxis: {
+            show: false,
+            min: 0,
+            max: 100,
+            axisLine: {
+                show: false
+            },
+            axisTick: {
+                show: false
+            },
+            splitLine: {
+                show: true,
+                lineStyle: {
+                    color: 'rgba(0, 255, 255, 0.3)', // 半透明浅蓝色线条
+                    width: 1
+                }
+            }
+        },
+        series: [
+            {
+                type: 'scatter',
+                data: this.vehiclePositions,
+                symbolSize: 10,
+                itemStyle: {
+                    color: {
+                        type: 'radial',
+                        x: 0.5,
+                        y: 0.5,
+                        r: 0.5,
+                        colorStops: [
+                            {
+                                offset: 0,
+                                color: '#FF4500' // 中心颜色
+                            },
+                            {
+                                offset: 1,
+                                color: 'rgba(255, 69, 0, 0)' // 边缘透明颜色，实现荧光效果
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    };
+      this.echart7.setOption(option);
+      window.addEventListener('resize', () => this.echart7.resize());
+    },
+//     initEchart8(){
+//       this.echart8 = echarts.init(document.getElementById('echart8'));
+//       var value = 85;
+//       const option = {
+        
+//         title: {
+//             //text: `${value}万辆`,
+//             text: `今日上线`,
+//             subtext: '',
+//             left: 'center',
+//             top: 'center',//top待调整
+//             textStyle: {
+//                 color: '#fff',
+//                 fontSize: 16,
+//                 fontFamily: 'PingFangSC-Regular'
+//             },
+//             subtextStyle: {
+//                 color: '#ff',
+//                 fontSize: 14,
+//                 fontFamily: 'PingFangSC-Regular',
+//                 top: 'center'
+//             },
+//             itemGap: -1//主副标题间距
+//         },
+
+//         series: [{
+//             name: 'pie1',
+//             type: 'pie',
+//             clockWise: true,
+//             radius: ['65%', '70%'],
+//             itemStyle: {
+//                 normal: {
+//                     label: {
+//                         show: false
+//                     },
+//                     labelLine: {
+//                         show: false
+//                     }
+//                 }
+//             },
+//             hoverAnimation: false,
+//             data: [{
+//                 value: value,
+//                 name: 'completed',
+//                 itemStyle: {
+//                     normal: {
+//                         borderWidth: 8,
+//                         borderColor: { 
+//                             colorStops: [{
+//                                 offset: 0,
+//                                 color: '#02df94' || '#25d6bc' // 0% 处的颜色
+//                             }, {
+//                                 offset: 1,
+//                                 color: '#28d3d0' || '#14dbaa' // 100% 处的颜色
+//                             }]
+//                         },
+//                         color: { // 完成的圆环的颜色
+//                             colorStops: [{
+//                                 offset: 0,
+//                                 color: '#02df94' || '#25d6bc' // 0% 处的颜色
+//                             }, {
+//                                 offset: 1,
+//                                 color: '#28d3d0' || '#14dbaa' // 100% 处的颜色
+//                             }]
+//                         },
+//                         label: {
+//                             show: false
+//                         },
+//                         labelLine: {
+//                             show: false
+//                         }
+//                     }
+//                 }
+//             }, {
+//                 name: 'gap',
+//                 value: 100 - value,
+//                 itemStyle: {
+//                     normal: {
+//                         label: {
+//                             show: false
+//                         },
+//                         labelLine: {
+//                             show: false
+//                         },
+//                         color: 'rgba(0, 0, 0, 0)',
+//                         borderColor: 'rgba(0, 0, 0, 0)',
+//                         borderWidth: 0
+//                     }
+//                 }
+//             }]
+//         }]
+//       }
+//       this.echart8.setOption(option);
+//       window.addEventListener('resize', () => this.echart8.resize());
+//     },
+    // initEchart9(){
+    //   const echart9Dom = document.getElementById('echart9');
+    //   if(!echart9Dom){
+    //     console.error("No Echart9");
+    //     return;
+    //   }
+    //   console.log("Succrss!");
+    //   this.echart9 = echarts.init(echart9Dom);
+    //   const option = {
+    //     grid: {
+    //       top: 45,
+    //       bottom: "15%"
+    //     },
+    //     legend: {
+    //       data: ["任务完成次数", "任务完成率"],
+    //       right: "20%",
+    //       itemWidth: 18,
+    //       itemHeight: 12,
+    //       textStyle: {
+    //         color: "#fff"
+    //       }
+    //     },
+    //     xAxis: {
+    //       data: [
+    //         "1月",
+    //         "2月",
+    //         "3月",
+    //         "4月",
+    //         "5月",
+    //         "6月",
+    //         "7月",
+    //         "8月",
+    //         "9月",
+    //         "10月",
+    //         "11月",
+    //         "12月"
+    //       ],
+    //       axisLine: {
+    //         show: false,
+    //         lineStyle: {
+    //           color: "#07bffb"
+    //         }
+    //       },
+    //       axisTick: {
+    //         show: false
+    //       },
+    //       axisLabel: {
+    //         interval: 0
+    //       }
+    //     },
+    //     yAxis: [
+    //       {
+    //         name: "次数",
+    //         axisLine: {
+    //           show: false,
+    //           lineStyle: {
+    //             color: "#07bffb"
+    //           }
+    //         },
+    //         splitLine: {
+    //           show: false
+    //         },
+    //         axisTick: {
+    //           show: false
+    //         },
+    //         interval: 5,
+    //         min: 0,
+    //         max: 20,
+    //         position: "left"
+    //       },
+    //       {
+    //         name: "完成率(%)",
+    //         max: 100,
+    //         min: 0,
+    //         axisLabel: {
+    //           formatter: "{value}"
+    //         },
+    //         axisLine: {
+    //           show: false,
+    //           lineStyle: {
+    //             color: "#07bffb"
+    //           }
+    //         },
+    //         splitLine: {
+    //           show: false
+    //         },
+    //         axisTick: {
+    //           show: false
+    //         },
+    //         position: "right"
+    //       }
+    //     ],
+    //     series: [
+    //       {
+    //         name: "任务完成次数",
+    //         type: "bar",
+    //         barWidth: "40%",
+    //         barGap: 5,
+    //         itemStyle: {
+    //           normal: {
+    //             color: new echarts.graphic.LinearGradient(
+    //               0,
+    //               0,
+    //               0,
+    //               1,
+    //               [
+    //                 {
+    //                   offset: 0,
+    //                   color: "#00fecc"
+    //                 },
+    //                 {
+    //                   offset: 0.8,
+    //                   color: "#2690cf"
+    //                 }
+    //               ],
+    //               false
+    //             )
+    //           }
+    //         },
+    //         data: [2.5, 5.4, 6.4, 4.4, 5.7, 11, 12, 10, 8, 14, 18, 19]
+    //       },
+    //       {
+    //         name: "任务完成率",
+    //         type: "line",
+    //         itemStyle: {
+    //           color: "#fff"
+    //         },
+    //         yAxisIndex: 1,
+    //         data: [10, 8, 36, 12, 24, 16, 48, 32, 18, 14, 66, 70]
+    //       }
+    //     ]
+    //   };
+    //   this.echart9.setOption(option);
+    //   window.addEventListener('resize', () => this.echart9.resize());
+    // },
+    initDelayChart() {
+      const chartDom = document.getElementById('delayChart');
+      if (!chartDom) {
+        return;
+      }
+
+      this.delayChart = echarts.init(chartDom);
+      this.delayChart.resize({ width: '210px', height: '120px' });
+      this.updateDelayChart();
+    },
+
+    updateDelayChart() {
+
+      const option = {
+        grid: { left: 30, right: 20, top: 10, bottom: 30 },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: this.timeStamps,
+          axisLabel: { color: '#ccc' }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#ccc' }
+        },
+        series: [
+          {
+            data: this.delayData,
+            type: 'line',
+            areaStyle: {},
+            smooth: true,
+            showSymbol: false,
+            lineStyle: {
+              color: '#00ffff'
+            }
+          }
+        ],
+        backgroundColor: 'transparent'
+      };
+      this.delayChart.setOption(option);
+    },
+
+    startUpdatingDelayChart() {
+      setInterval(() => {
+        const newDelay = this.getMockDelay(); // 你可以换成真实接口返回值
+        const now = new Date().toLocaleTimeString();
+
+        this.signalDelay = newDelay;
+
+        if (this.delayData.length >= 20) {
+          this.delayData.shift();
+          this.timeStamps.shift();
+        }
+
+        this.delayData.push(newDelay);
+        this.timeStamps.push(now);
+
+        this.updateDelayChart();
+      }, 1000);
+    },
+
+    getMockDelay() {
+      return Math.floor(50 + Math.random() * 300); // 50~350ms 模拟
     }
+
   },
 
   resizeEcharts(){
-    if(this.echart1){
+        if(this.echart1){
           this.echart1.resize();
         }
         if(this.echart2){
@@ -863,6 +1290,16 @@ export default {
         if(this.echart6){
           this.echart6.resize();
         }
+        if(this.echart7){
+          this.echart7.resize();
+        }
+        // if(this.echart8){
+        //   this.echart8.resize();
+        // }
+        // if(this.echart9){
+        //   this.echart9.resize();
+        // }
+
   },
 
   disposeEcharts(){
@@ -890,6 +1327,21 @@ export default {
       window.removeEventListener('resize', this.echart6.resize);
       this.echart6.dispose();
     }
+    if (this.echart7) {
+      window.removeEventListener('resize', this.echart7.resize);
+      this.echart7.dispose();
+    }
+    // if (this.echart8) {
+    //   window.removeEventListener('resize', this.echart8.resize);
+    //   this.echart8.dispose();
+    // }
+    // if (this.echart9) {
+    //   window.removeEventListener('resize', this.echart9.resize);
+    //   this.echart9.dispose();
+    // }
+
+
+    
   }
 
 };
@@ -907,36 +1359,34 @@ a {
 .niceButton5 {
     align-items: center;
     appearance: none;
-
-    border: none; /* 去掉边框 */
-
-    background-color: #1288e7;
+    background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+    border: 1px solid rgba(100, 200, 255, 0.5);
     border-radius: 4px;
-    border-width: 0;
-    box-shadow: rgba(45, 35, 66, 0.2) 0 2px 4px, rgba(45, 35, 66, 0.15) 0 7px 13px -3px, #27408B 0 -3px 0 inset;
+    box-shadow: 
+        0 0 8px rgba(0, 200, 255, 0.6),
+        0 4px 12px rgba(0, 100, 255, 0.3),
+        inset 0 0 10px rgba(0, 150, 255, 0.4);
     box-sizing: border-box;
     color: #FFF;
     cursor: pointer;
     display: inline-flex;
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Orbitron", sans-serif;
+    font-size: 15px;
+    font-weight: 500;
     height: 20px;
     justify-content: center;
     line-height: 1;
     list-style: none;
     overflow: hidden;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding: 0 16px;
     margin-right: 4px;
     position: relative;
-    text-align: left;
+    text-align: center;
     text-decoration: none;
-    transition: box-shadow .15s, transform .15s;
+    text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+    transition: all 0.3s ease;
     user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
     white-space: nowrap;
-    will-change: box-shadow, transform;
-    font-size: 15px;
 }
 
 
@@ -982,64 +1432,65 @@ a {
 .niceButton6 {
     align-items: center;
     appearance: none;
-    background-color: #1288e7;
+    background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+    border: 1px solid rgba(100, 200, 255, 0.5);
     border-radius: 4px;
-    border-width: 0;
-    box-shadow: rgba(45, 35, 66, 0.2) 0 2px 4px, rgba(45, 35, 66, 0.15) 0 7px 13px -3px, #27408B 0 -3px 0 inset;
+    box-shadow: 
+        0 0 8px rgba(0, 200, 255, 0.6),
+        0 4px 12px rgba(0, 100, 255, 0.3),
+        inset 0 0 10px rgba(0, 150, 255, 0.4);
     box-sizing: border-box;
     color: #FFF;
     cursor: pointer;
     display: inline-flex;
-    font-family: "JetBrains Mono", monospace;
-    height: 120px;
+    font-family: "Orbitron", sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    height: 100px;
     justify-content: center;
     line-height: 1;
     list-style: none;
     overflow: hidden;
-    padding-left: 4px;
-    padding-right: 4px;
+    padding: 0 4px;
     margin-right: 4px;
     position: relative;
-    text-align: left;
+    text-align: center;
     text-decoration: none;
-    transition: box-shadow .15s, transform .15s;
+    text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+    transition: all 0.3s ease;
     user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
     white-space: nowrap;
-    will-change: box-shadow, transform;
-    font-size: 15px;
 }
 .niceButton7 {
     align-items: center;
     appearance: none;
-    background-color: #1288e7;
+    background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+    border: 1px solid rgba(100, 200, 255, 0.5);
     border-radius: 4px;
-    border-width: 0;
-    box-shadow: rgba(45, 35, 66, 0.2) 0 2px 4px, rgba(45, 35, 66, 0.15) 0 7px 13px -3px, #27408B 0 -3px 0 inset;
+    box-shadow: 
+        0 0 8px rgba(0, 200, 255, 0.6),
+        0 4px 12px rgba(0, 100, 255, 0.3),
+        inset 0 0 10px rgba(0, 150, 255, 0.4);
     box-sizing: border-box;
     color: #FFF;
     cursor: pointer;
     display: inline-flex;
-    font-family: "JetBrains Mono", monospace;
-    height: 16px;
+    font-size: 15px;
+    font-weight: 500;
+    height: 20px;
     justify-content: center;
     line-height: 1;
     list-style: none;
     overflow: hidden;
-    padding-left: 60px;
-    padding-right: 60px;
+    padding: 0 80px;
     margin-right: 4px;
     position: relative;
-    text-align: left;
+    text-align: center;
     text-decoration: none;
-    transition: box-shadow .15s, transform .15s;
+    text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+    transition: all 0.3s ease;
     user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
     white-space: nowrap;
-    will-change: box-shadow, transform;
-    font-size: 15px;
 }
 .edge-button {
   position: absolute;
@@ -1283,6 +1734,20 @@ a {
 .section_main_left2{
   /* background-color: rgba(72, 0, 255, 0.4);  */
 }
+
+.section_main_left3,
+.section_main_right3{
+  flex: 7; /* 右部分占 6/10 的宽度 */
+  box-sizing: border-box; /* 避免 padding 或 border 撑大 */
+  padding: 0px; /* 内容区域的内边距 */
+  /* 主体区域的背景 */
+  /* background-color: rgba(255, 0, 0, 0.4);  */
+  height: 100%; /* 主体区域的高度 */
+}
+.section_main_left3{
+   flex: 3;
+  /* background-color: rgba(72, 0, 255, 0.4);  */
+}
 .middle-section {
   height: 33.3%; 
 }
@@ -1352,4 +1817,86 @@ a {
   color :#FF4500;
   margin-bottom:18px;
 }
+
+
+.percentage-value {
+  display: block;
+  margin-top: 10px;
+  font-size: 28px;
+}
+
+.percentage-label {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+/* 视频区域美化 */
+.video-section {
+  background: linear-gradient(135deg, #1a2a6c 0%, #1e3c72 50%, #2a5298 100%);
+  box-shadow: 0 4px 24px 0 rgba(0, 40, 120, 0.25), 0 1.5px 6px 0 rgba(0, 0, 0, 0.10);
+  border-radius: 18px;
+  border: 1.5px solid #3bbcff;
+  padding: 18px 12px 12px 12px;
+  transition: box-shadow 0.3s;
+}
+
+.video-section:hover {
+  box-shadow: 0 8px 32px 0 rgba(0, 120, 255, 0.35), 0 2px 8px 0 rgba(0, 0, 0, 0.15);
+  border-color: #6fd6ff;
+}
+
+.dashboard-video {
+  width: 100%;
+  max-height: 200px;
+  border-radius: 12px;
+  border: 2px solid #3bbcff;
+  box-shadow: 0 2px 12px 0 rgba(0, 120, 255, 0.15);
+  background: #000;
+  margin-top: 10px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.dashboard-video:hover {
+  border-color: #6fd6ff;
+  box-shadow: 0 4px 24px 0 rgba(0, 120, 255, 0.25);
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* 两列 */
+  grid-template-rows: 1fr 1fr;
+  /* 两行 */
+  gap: 8px;
+  /* 网格间距 */
+  margin-top: 8px;
+}
+
+.video-grid video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 保持视频比例填充 */
+  border-radius: 8px;
+  max-height: 180px;
+  /* 可选：限制最大高度 */
+}
+
+#mini-map {
+  height: 98%;
+  width: 100%;
+  border-radius: 12px;
+  /* 圆角 */
+  overflow: hidden;
+  /* 避免子元素超出圆角 */
+  border: 1px solid #ccc;
+  /* 可选：浅灰边框 */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  /* 可选：柔和阴影 */
+}
+
+
+
+
 </style>
