@@ -72,17 +72,7 @@
 
               </div>
 
-              
 
-              
-
-                
-             
-             
-                
-              
-
-              
             </div>
             <div class="section bottom-section">
               <div class="section_header warning-info">
@@ -1492,12 +1482,12 @@ a {
     display: inline-flex;
     font-size: 15px;
     font-weight: 500;
-    height: 20px;
+    height: 15px;
     justify-content: center;
     line-height: 1;
     list-style: none;
     overflow: hidden;
-    padding: 0 80px;
+    padding: 0 60px;
     margin-right: 4px;
     position: relative;
     text-align: center;
@@ -1664,12 +1654,12 @@ a {
 .bottom-overlay {
   display: flex;
   flex-direction: row;  
-  bottom: 0px;
+  bottom: -20px;
   left:24.3%;
   /* left: 22%;
   right:22%; */
   width: 50%;
-  height:30%;
+  height:33%;
 }
 .section {
   flex: 1;  /* 不允许在垂直方向上拉伸 */
@@ -1680,7 +1670,7 @@ a {
  
   margin: 5px 0; /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
-  background-image: url('/img/kuang8.png');
+  background-image: url('/img/kuang10.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
