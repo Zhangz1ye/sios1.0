@@ -41,32 +41,46 @@
               </div>
             </div>
             </div>
-            <div class="section middle-section">
-              <div class="section_header warning-info">
-                设备列表
-              </div>
-              <div class="section_main">
+            <div class="section2 middle-section">
+              <div class = "table-container"> 
+
                 <table class="device-table">
                   <thead>
                     <tr>
                       <th>编号</th>
                       <th>名称</th>
-                      <th>状态</th>
                       <th>类型</th>
                       <th>角色</th>
+                      <th>状态</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="device in deviceList" :key="device.id">
                       <td>{{ device.id }}</td>
                       <td>{{ device.name }}</td>
-                      <td>{{ device.status }}</td>
+                      
                       <td>{{ device.device_class }}</td>
                       <td>{{ device.role }}</td>
+                      <td>
+                        <span class="status-indicator" :class="{'online': device.status == 1}"></span>
+
+            
+                      </td>
                     </tr>
                   </tbody>
                 </table>
+
               </div>
+
+              
+
+              
+
+                
+             
+             
+                
+              
 
               
             </div>
@@ -256,7 +270,34 @@ export default {
   },
   beforeUnmount() {
     clearInterval(this.timer);
-    this.disposeEcharts();
+        if (this.echart1) {
+    window.removeEventListener('resize', this.echart1.resize);
+    this.echart1.dispose();
+    }
+    if (this.echart2) {
+      window.removeEventListener('resize', this.echart2.resize);
+      this.echart2.dispose();
+    }
+    if (this.echart3) {
+      window.removeEventListener('resize', this.echart3.resize);
+      this.echart3.dispose();
+    }
+    if (this.echart4) {
+      window.removeEventListener('resize', this.echart4.resize);
+      this.echart4.dispose();
+    }
+    if (this.echart5) {
+      window.removeEventListener('resize', this.echart5.resize);
+      this.echart5.dispose();
+    }
+    if (this.echart6) {
+      window.removeEventListener('resize', this.echart6.resize);
+      this.echart6.dispose();
+    }
+    if (this.echart7) {
+      window.removeEventListener('resize', this.echart7.resize);
+      this.echart7.dispose();
+    }
   },
   methods: {
     updateTime() {
@@ -302,15 +343,29 @@ export default {
     },
     // 使用axios获取设备列表
     fetchDeviceList() {
-        axios
-          .get('/device_list') //这里是后端实际接口
-          .then(response => {
-            this.deviceList = response.data; // 假设后端返回是数组
-            console.log("Success!")
-          })
-          .catch(error => {
-            console.error("获取设备列表失败：", error);
-          });
+        axios.get('/api/dashboard/device_list') //这里是后端实际接口
+        .then(response => {
+          console.log(response.headers['content-type'])
+            if (response.headers['content-type'].includes('application/json')) {
+
+                if (response.data.code === 0) {  // 检查业务状态码
+                    this.deviceList = response.data.data;
+                    console.log("设备数据：", this.deviceList);
+                } else {
+                    console.error("业务逻辑错误：", response.data.msg);
+                }
+            } else {
+                console.error("非JSON响应：", response.data);
+            }
+        })
+        .catch(error => {
+            if (error.response) {
+                console.error(`HTTP错误 ${error.response.status}:`, 
+                            error.response.data);
+            } else {
+                console.error("网络错误：", error.message);
+            }
+        });
     },
     initEchart1(){
     this.echart1 = echarts.init(document.getElementById('echart1'));
@@ -1302,47 +1357,7 @@ export default {
 
   },
 
-  disposeEcharts(){
-    if (this.echart1) {
-    window.removeEventListener('resize', this.echart1.resize);
-    this.echart1.dispose();
-    }
-    if (this.echart2) {
-      window.removeEventListener('resize', this.echart2.resize);
-      this.echart2.dispose();
-    }
-    if (this.echart3) {
-      window.removeEventListener('resize', this.echart3.resize);
-      this.echart3.dispose();
-    }
-    if (this.echart4) {
-      window.removeEventListener('resize', this.echart4.resize);
-      this.echart4.dispose();
-    }
-    if (this.echart5) {
-      window.removeEventListener('resize', this.echart5.resize);
-      this.echart5.dispose();
-    }
-    if (this.echart6) {
-      window.removeEventListener('resize', this.echart6.resize);
-      this.echart6.dispose();
-    }
-    if (this.echart7) {
-      window.removeEventListener('resize', this.echart7.resize);
-      this.echart7.dispose();
-    }
-    // if (this.echart8) {
-    //   window.removeEventListener('resize', this.echart8.resize);
-    //   this.echart8.dispose();
-    // }
-    // if (this.echart9) {
-    //   window.removeEventListener('resize', this.echart9.resize);
-    //   this.echart9.dispose();
-    // }
-
-
-    
-  }
+  
 
 };
 
@@ -1671,6 +1686,21 @@ a {
   background-position: center;
   overflow: hidden;  /* 避免内容溢出 */
 }
+.section2 {
+  flex: 1;  /* 不允许在垂直方向上拉伸 */
+  display: block; 
+  padding: 15px; /* 根据需要调整 */
+  text-align: left; /* 确保文字靠左 */
+  vertical-align: top; /* 对于内联元素，垂直顶部 */
+ 
+  margin: 5px 0; /* 每个区域上下间隔 */
+  /* background: rgba(1, 19, 92, 0.4); */
+  background-image: url('/img/kuang8.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  overflow: hidden;  /* 避免内容溢出 */
+}
 .section_header {
   display: flex;
   align-items: center;
@@ -1776,28 +1806,151 @@ a {
   top: 50%;
   margin-top: -.1rem;
 }
+.table-container {
+  height: 100%; /* 使用父容器高度 */
+  overflow: hidden; /* 隐藏外部滚动 */
+}
+/* 设备表格样式 - 添加滚动功能 */
 .device-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 10px; /* 缩小字体大小 */
   color: #fff;
-  table-layout: fixed; /* 使表格列宽自适应 */
+  table-layout: fixed;
+  background: rgba(10, 25, 70, 0.4);
+  border: 1px solid rgba(0, 167, 255, 0.5);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 15px rgba(0, 200, 255, 0.3);
+}
+.device-table thead {
+  display: block; /* 使表头独立 */
+  width:100%;
+}
+.device-table tbody {
+  display: block; /* 使表格体独立 */
+  max-height: 160px; /* 减小高度 */
+  overflow-y: auto; /* 垂直滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动条 */
+  width: 100%; /* 确保宽度一致 */
+  height: 90%;
+}
+/* 滚动条占位区域 - 解决宽度不一致问题 */
+/* 为滚动条添加样式 */
+.device-table tbody::-webkit-scrollbar {
+  width: 8px;
 }
 
-.device-table th,
-.device-table td {
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  padding: 1px 2px;
-  text-align: center;
-  word-wrap: break-word; /* 防止内容过长溢出 */
-  word-break: break-word;
-  height: 21px;
+
+.device-table tbody::-webkit-scrollbar-track {
+  background: rgba(0, 50, 100, 0.3);
+  border-radius: 4px;
 }
 
+.device-table tbody::-webkit-scrollbar-thumb {
+  background: rgba(0, 150, 255, 0.6);
+  border-radius: 4px;
+}
+
+.device-table tbody::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 200, 255, 0.8);
+}
+
+/* 表头样式 */
 .device-table th {
-  background-color: rgba(34, 0, 255, 0.3);
+  background: linear-gradient(
+    to bottom, 
+    rgba(0, 80, 150, 0.8), 
+    rgba(0, 40, 100, 0.9)
+  );
+  padding: 8px 6px; /* 减小内边距 */
+  text-align: center;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 1px solid rgba(0, 200, 255, 0.5);
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  font-size: 11px; /* 表头字体稍小 */
+}
+/* 表格内容样式 */
+.device-table td {
+  padding: 6px 6px; /* 减小内边距 */
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+  word-wrap: break-word;
+  font-size: 12px; /* 单元格字体大小 */
+  line-height: 1.3; /* 减小行高 */
+}
+/* 行样式 */
+.device-table tbody tr:nth-child(odd) {
+  background: rgba(0, 30, 70, 0.3);
 }
 
+.device-table tbody tr:nth-child(even) {
+  background: rgba(0, 50, 100, 0.3);
+}
+
+.device-table tbody tr:hover {
+  background: rgba(0, 100, 200, 0.4);
+  box-shadow: inset 0 0 10px rgba(0, 200, 255, 0.5);
+}
+
+/* 列宽调整 */
+.device-table th:nth-child(1),
+.device-table td:nth-child(1) {
+  width: 10%; /* 编号列更窄 */
+}
+
+.device-table th:nth-child(2),
+.device-table td:nth-child(2) {
+  width: 25%; /* 名称列稍宽 */
+}
+
+.device-table th:nth-child(3),
+.device-table td:nth-child(3) {
+  width: 25%; /* 类型列 */
+}
+
+.device-table th:nth-child(4),
+.device-table td:nth-child(4) {
+  width: 25%; /* 角色列 */
+}
+
+.device-table th:nth-child(5),
+.device-table td:nth-child(5) {
+  width: 15%; /* 角色列 */
+}
+
+
+/* 状态指示灯样式 */
+.status-indicator {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+  background: rgba(100, 100, 100, 0.5); /* 默认灰色（离线状态） */
+  box-shadow: 0 0 5px rgba(100, 100, 100, 0.5);
+  vertical-align: middle;
+}
+.status-indicator.online {
+  background: #00ff00; /* 在线绿色 */
+  box-shadow: 0 0 10px #0f0, 0 0 20px rgba(0, 255, 0, 0.5); /* 发光效果 */
+  animation: pulse 1.5s infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 5px #0f0, 0 0 10px rgba(0, 255, 0, 0.5);
+  }
+  to {
+    box-shadow: 0 0 15px #0f0, 0 0 30px rgba(0, 255, 0, 0.8);
+  }
+}
 .warning-info{
   display: flex;
   flex-direction: column;
@@ -1861,16 +2014,38 @@ a {
   border-color: #6fd6ff;
   box-shadow: 0 4px 24px 0 rgba(0, 120, 255, 0.25);
 }
+/* 新增视频区域滚动样式 */
+.left-overlay .top-section .section_main {
+  overflow-y: auto; /* 启用垂直滚动 */
+  max-height: 100%; /* 限制最大高度 */
+}
 
+/* 视频网格区域滚动条样式 */
+.left-overlay .top-section .section_main::-webkit-scrollbar {
+  width: 8px;
+}
+
+.left-overlay .top-section .section_main::-webkit-scrollbar-track {
+  background: rgba(0, 50, 100, 0.3);
+  border-radius: 4px;
+}
+
+.left-overlay .top-section .section_main::-webkit-scrollbar-thumb {
+  background: rgba(0, 150, 255, 0.6);
+  border-radius: 4px;
+}
+
+.left-overlay .top-section .section_main::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 200, 255, 0.8);
+}
+/* 视频网格布局调整 */
 .video-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  /* 两列 */
   grid-template-rows: 1fr 1fr;
-  /* 两行 */
   gap: 8px;
-  /* 网格间距 */
-  margin-top: 8px;
+  height: 100%; /* 填满父容器高度 */
+  padding-right: 5px; /* 为滚动条留出空间 */
 }
 
 .video-grid video {

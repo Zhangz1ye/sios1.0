@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 # from flask_jwt_extended import jwt_required
-from models.all import  Cluster, Device, Task, Region, RegionTask
+from models.all import Cluster, Device, Task, Region, RegionTask
 from extensions import db
 from flask_cors import CORS
 bp = Blueprint('dashboard', __name__)
@@ -28,7 +28,7 @@ def get_dashboard_summary():
     active_clusters = Cluster.query.filter_by(status='active').count()
     in_progress_tasks = Task.query.filter_by(status='in_progress').count()
     
-    latest_logs = Log.query.order_by(Log.performed_at.desc()).limit(5).all()
+    # latest_logs = Log.query.order_by(Log.performed_at.desc()).limit(5).all()
     
     return jsonify({
         'cluster_count': cluster_count,
@@ -37,7 +37,7 @@ def get_dashboard_summary():
         'region_count': region_count,
         'active_clusters': active_clusters,
         'in_progress_tasks': in_progress_tasks,
-        'latest_logs': [model_to_dict(log) for log in latest_logs]
+        # 'latest_logs': [model_to_dict(log) for log in latest_logs]
     })
 
 @bp.route('/stats', methods=['GET'])
@@ -57,22 +57,28 @@ def get_dashboard_stats():
     })    
 
 @bp.route('/device_list', methods=['GET'])
-#@jwt_required(optional=True)   
+# @jwt_required(optional=True)   
 def get_device_list():
     """获取设备列表"""
-    devices = Device.query.all()
-    device_list = []
-    for dev in devices:
-        device_list.append({
-            "id":dev.DNo,
-            "name": dev.name,
-            "status": dev.status,
-            "device_class": dev.device_class.name if dev.device_class else None,
-            "role": dev.role.name if dev.role else None
+    try:
+        devices = Device.query.all()
+        device_list = []
+        for dev in devices:
+            device_list.append({
+                "id":dev.DNo,
+                "name": dev.name,
+                "status": dev.status,
+                "device_class": dev.device_class.name if dev.device_class else None,
+                "role": dev.role.name if dev.role else None
+            })
+        
+        return jsonify({
+            "code":0,
+            "msg":"success",
+            "data": device_list
         })
-    return jsonify({
-        "code":0,
-        "msg":"success",
-        "data": device_list
-    })
-    
+    except Exception as e:
+        return jsonify({
+            "code":1,
+            "msg":f"获取设备列表失败: {str(e)}"
+        }), 500
