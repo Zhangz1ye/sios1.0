@@ -110,22 +110,22 @@
               任务进度
             </div>
 
-            <div class="section_main2">
-              <div class="section_main_left">
-                <div id="echart1" style="width: 120px; height: 120px;"></div>
-                <p style="text-align: center; color:#FFF;; margin-top: 0px;">总任务完成度</p>
-              </div>
-              <div class="section_main_right">
-                <div id="echart2" style="width: 100%; height: 120px; margin-top: 20px;"></div>
+              <div class="section_main2">
+                <div class="section_main_left">
+                  <div id="echart1" style="width: 100%; height: 70%;"></div>
+                  <span class="warning-label" style="text-align: center;margin-top: 50x;"> 总任务完成度 </span>
+                </div>
+                <div class="section_main_right">
+                  <div id="echart2" style="width: 100%; height: 120px; margin-top: 20px;"></div>
+                </div>
               </div>
             </div>
+            <div class="section bottom-section warning-info">
+              任务效能分析
+              <div id="echart6" style="width: 100%; height:100%; margin-top: 10px;"></div>
+            </div>
           </div>
-          <div class="section bottom-section warning-info">
-            任务效能分析
-            <div id="echart6" style="width: 100%; height:100%; margin-top: 10px;"></div>
-          </div>
-        </div>
-        <button class="niceButton6 edge-button right-btn" @click="toggleRight">
+          <button class="niceButton6 edge-button right-btn" @click="toggleRight">
           {{ showRight ? '→' : '←' }}
         </button>
         <div class="overlay bottom-overlay" v-show="showBottom">
@@ -209,6 +209,8 @@ export default {
       timer: null,
       showLeft: true,
       showRight: true,
+      showBottom: true ,
+      //设备列表
       showBottom: true,
       deviceList: [],
       currentWarningCount: 0,
@@ -225,6 +227,8 @@ export default {
       timeStamps: [], // 对应时间戳
       delayChart: null,
 
+      //任务名称以及任务完成度
+      taskList: [],
     };
   },
   mounted() {
@@ -235,9 +239,8 @@ export default {
     const map = L.map('task-map').setView([22.350745, 113.579847], 15);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
+      attribution: 'Tiles © Esri'
     }).addTo(map);
-    
-
     const cars = [
       { id: 1, lat: 22.348453, lng: 113.589861, status: '运行中', imageUrl: '/src/assets/imgs/car1.png' },
       { id: 2, lat: 22.351845, lng: 113.579847, status: '待机', imageUrl: '/src/assets/imgs/car1.png' },
@@ -262,13 +265,14 @@ export default {
       </div>
     `)
     })
-
     const miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 22,
+      
     }).addTo(miniMap);
     // 加载设备列表
     this.fetchDeviceList();
+    this.fetchTaskList();
     // 初始化 echarts
     this.$nextTick(() => {
       this.initEchart1();
@@ -277,7 +281,7 @@ export default {
       this.initEchart4();
       this.initEchart5();
       this.initEchart6();
-      this.initEchart7();
+
       // this.initEchart8();
       // this.initEchart9();
 
@@ -309,10 +313,7 @@ export default {
       window.removeEventListener('resize', this.echart6.resize);
       this.echart6.dispose();
     }
-    if (this.echart7) {
-      window.removeEventListener('resize', this.echart7.resize);
-      this.echart7.dispose();
-    }
+
   },
   methods: {
     updateTime() {
@@ -363,15 +364,39 @@ export default {
           console.log(response.headers['content-type'])
           if (response.headers['content-type'].includes('application/json')) {
 
-            if (response.data.code === 0) {  // 检查业务状态码
-              this.deviceList = response.data.data;
-              console.log("设备数据：", this.deviceList);
+                if (response.data.code === 0) {  // 检查业务状态码
+                    this.deviceList = response.data.data;
+                    // console.log("设备数据：", this.deviceList);
+                } else {
+                    console.error("业务逻辑错误：", response.data.msg);
+                }
             } else {
-              console.error("业务逻辑错误：", response.data.msg);
+                console.error("非JSON响应：", response.data);
             }
-          } else {
-            console.error("非JSON响应：", response.data);
-          }
+        })
+        .catch(error => {
+            if (error.response) {
+                console.error(`HTTP错误 ${error.response.status}:`, 
+                            error.response.data);
+            } else {
+                console.error("网络错误：", error.message);
+            }
+        });
+    },
+    // 使用axios获取任务列表
+    fetchTaskList() {
+        axios.get('/api/dashboard/task_list') //这里是后端实际接口
+        .then(response => {
+            if (response.headers['content-type'].includes('application/json')) {
+                if (response.data.code === 0) {  // 检查业务状态码
+                    this.taskList = response.data.data;
+                    console.log("任务数据：", this.taskList);
+                } else {
+                    console.error("业务逻辑错误：", response.data.msg);
+                }
+            } else {
+                console.error("非JSON响应：", response.data);
+            }
         })
         .catch(error => {
           if (error.response) {
@@ -445,29 +470,31 @@ export default {
     },
     initEchart2() {
       this.echart2 = echarts.init(document.getElementById('echart2'));
+      var names = this.taskList.map(task => task.name);
+      var completion = this.taskList.map(task => task.completion_rate);
       const option = {
-
-        grid: {
-          left: '4%',
-          top: '1%',
-          right: '15%',
-          bottom: '0%',
-          containLabel: true
-        },
-        xAxis: [{
-          show: false,
-        }],
-        yAxis: [{
-          axisTick: 'none',
-          axisLine: 'none',
-          offset: '7',
-          axisLabel: {
-            textStyle: {
-              color: 'rgba(255,255,255,.6)',
-              fontSize: '10',
-            }
-          },
-          data: ['侦察1', '营救1', '探测', '侦察2', '营救2']
+           
+              grid: {
+                  left: '5%',
+                  top:'10%',
+                  right: '5%',
+                  bottom: '0%',
+                  containLabel: true
+              },
+              xAxis: [{
+                  show: false,
+              }],
+              yAxis: [{
+                      axisTick:'none',
+                      axisLine:'none',
+                      offset:'7',
+                      axisLabel: {
+                              textStyle: {
+                                  color: 'rgba(255,255,255,.6)',
+                                  fontSize:'10',
+                              }
+                          },
+                      data: names,
 
         }, {
           axisTick: 'none',
@@ -480,69 +507,70 @@ export default {
           },
           data: []
 
-        }, {
-          name: '单位：件',
-          nameGap: '50',
-          nameTextStyle: {
-            color: 'rgba(255,255,255,.6)',
-            fontSize: '16',
-          },
-          axisLine: {
-            lineStyle: {
-              color: 'rgba(0,0,0,0)'
-            }
-          },
-          data: [],
-        }],
-        series: [{
-          name: '条',
-          type: 'bar',
-          yAxisIndex: 0,
-          data: [100, 45, 79, 21, 55],
-          label: {
-            normal: {
-              show: true,
-              position: 'right',
-              formatter: function (param) {
-                return param.value + '%';
-              },
-              textStyle: {
-                color: 'rgba(255,255,255,.8)',
-                fontSize: '8',
-              }
-            }
-          },
-          barWidth: 15,
-          itemStyle: {
-            normal: {
-              color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [{
-                offset: 0,
-                color: '#03c893'
-              },
-              {
-                offset: 1,
-                color: '#0091ff'
-              }
-              ]),
-              barBorderRadius: 15,
-            }
-          },
-          z: 2
-        }, {
-          name: '白框',
-          type: 'bar',
-          yAxisIndex: 1,
-          barGap: '-100%',
-          data: [99.5, 99.5, 99.5, 99.5, 99.5],
-          barWidth: 15,
-          itemStyle: {
-            normal: {
-              color: 'rgba(0,0,0,.2)',
-              barBorderRadius: 15,
-            }
-          },
-          z: 1
-        }]
+                       },{
+                      name:'单位：件',
+                          nameGap:'50',
+                          nameTextStyle:{
+                            color: 'rgba(255,255,255,.6)',
+                              fontSize:'16',
+                          },
+                      axisLine:{
+                        lineStyle:{
+                          color:'rgba(0,0,0,0)'
+                        }
+                      },
+                      data: [],
+              }],
+              series: [{
+                  name: '条',
+                  type: 'bar',
+                  yAxisIndex: 0,
+                  data: completion,
+                  label:{
+                        normal:{
+                          show:true,
+                          position: [10, 5], // x偏移10px，y偏移-10px（向上）
+                          // position:'right',
+                          formatter:function(param){
+                            return param.value + '%';
+                          },
+                          textStyle:{
+                            color: 'rgba(255,255,255,.8)',
+                             fontSize:'8',
+                          }
+                        }
+                  },
+                  barWidth: 15,
+                  itemStyle: {
+                      normal: {
+                          color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [{
+                                  offset: 0,
+                                  color: '#03c893'
+                              },
+                              {
+                                  offset: 1,
+                                  color: '#0091ff'
+                              }
+                          ]),
+                          barBorderRadius: 15,
+                      }
+                  },
+                  z: 2
+              }, {
+                  name: '白框',
+                  type: 'bar',
+                  yAxisIndex: 1,
+                  barGap: '-100%',
+                  data: [99.5,99.5,99.5,99.5,99.5],
+                  barWidth: 15,
+                  itemStyle: {
+                      normal: {
+                        color:'rgba(0,0,0,.2)',
+                          barBorderRadius:15,
+                      }
+                  },
+                  z: 1
+              }]
       };
       this.echart2.setOption(option);
       window.addEventListener('resize', () => this.echart2.resize());
@@ -975,99 +1003,31 @@ export default {
       this.echart6.setOption(option);
       window.addEventListener('resize', () => this.echart6.resize());
     },
-    initEchart7() {
-      this.echart7 = echarts.init(document.getElementById('echart7'));
-      const option = {
-        backgroundColor: 'rgba(0, 0, 139, 0.5)', // 设置背景为半透明深蓝色
-        xAxis: {
-          show: false,
-          min: 0,
-          max: 100,
-          axisLine: {
-            show: false
-          },
-          axisTick: {
-            show: false
-          },
-          splitLine: {
-            show: true,
-            lineStyle: {
-              color: 'rgba(0, 255, 255, 0.3)', // 半透明浅蓝色线条
-              width: 1
-            }
-          }
-        },
-        yAxis: {
-          show: false,
-          min: 0,
-          max: 100,
-          axisLine: {
-            show: false
-          },
-          axisTick: {
-            show: false
-          },
-          splitLine: {
-            show: true,
-            lineStyle: {
-              color: 'rgba(0, 255, 255, 0.3)', // 半透明浅蓝色线条
-              width: 1
-            }
-          }
-        },
-        series: [
-          {
-            type: 'scatter',
-            data: this.vehiclePositions,
-            symbolSize: 10,
-            itemStyle: {
-              color: {
-                type: 'radial',
-                x: 0.5,
-                y: 0.5,
-                r: 0.5,
-                colorStops: [
-                  {
-                    offset: 0,
-                    color: '#FF4500' // 中心颜色
-                  },
-                  {
-                    offset: 1,
-                    color: 'rgba(255, 69, 0, 0)' // 边缘透明颜色，实现荧光效果
-                  }
-                ]
-              }
-            }
-          }
-        ]
-      };
-      this.echart7.setOption(option);
-      window.addEventListener('resize', () => this.echart7.resize());
-    },
-    //     initEchart8(){
-    //       this.echart8 = echarts.init(document.getElementById('echart8'));
-    //       var value = 85;
-    //       const option = {
 
-    //         title: {
-    //             //text: `${value}万辆`,
-    //             text: `今日上线`,
-    //             subtext: '',
-    //             left: 'center',
-    //             top: 'center',//top待调整
-    //             textStyle: {
-    //                 color: '#fff',
-    //                 fontSize: 16,
-    //                 fontFamily: 'PingFangSC-Regular'
-    //             },
-    //             subtextStyle: {
-    //                 color: '#ff',
-    //                 fontSize: 14,
-    //                 fontFamily: 'PingFangSC-Regular',
-    //                 top: 'center'
-    //             },
-    //             itemGap: -1//主副标题间距
-    //         },
+//     initEchart8(){
+//       this.echart8 = echarts.init(document.getElementById('echart8'));
+//       var value = 85;
+//       const option = {
+        
+//         title: {
+//             //text: `${value}万辆`,
+//             text: `今日上线`,
+//             subtext: '',
+//             left: 'center',
+//             top: 'center',//top待调整
+//             textStyle: {
+//                 color: '#fff',
+//                 fontSize: 16,
+//                 fontFamily: 'PingFangSC-Regular'
+//             },
+//             subtextStyle: {
+//                 color: '#ff',
+//                 fontSize: 14,
+//                 fontFamily: 'PingFangSC-Regular',
+//                 top: 'center'
+//             },
+//             itemGap: -1//主副标题间距
+//         },
 
     //         series: [{
     //             name: 'pie1',
@@ -1341,34 +1301,32 @@ export default {
 
   },
 
-  resizeEcharts() {
-    if (this.echart1) {
-      this.echart1.resize();
-    }
-    if (this.echart2) {
-      this.echart2.resize();
-    }
-    if (this.echart3) {
-      this.echart3.resize();
-    }
-    if (this.echart4) {
-      this.echart4.resize();
-    }
-    if (this.echart5) {
-      this.echart5.resize();
-    }
-    if (this.echart6) {
-      this.echart6.resize();
-    }
-    if (this.echart7) {
-      this.echart7.resize();
-    }
-    // if(this.echart8){
-    //   this.echart8.resize();
-    // }
-    // if(this.echart9){
-    //   this.echart9.resize();
-    // }
+  resizeEcharts(){
+        if(this.echart1){
+          this.echart1.resize();
+        }
+        if(this.echart2){
+          this.echart2.resize();
+        }
+        if(this.echart3){
+          this.echart3.resize();
+        }
+        if(this.echart4){
+          this.echart4.resize();
+        }
+        if(this.echart5){
+          this.echart5.resize();
+        }
+        if(this.echart6){
+          this.echart6.resize();
+        }
+
+        // if(this.echart8){
+        //   this.echart8.resize();
+        // }
+        // if(this.echart9){
+        //   this.echart9.resize();
+        // }
 
   },
 
@@ -1797,22 +1755,17 @@ a {
 }
 
 .section_main_left,
-.section_main_right {
-  flex: 6;
-  /* 右部分占 6/10 的宽度 */
-  box-sizing: border-box;
-  /* 避免 padding 或 border 撑大 */
-  padding: 5px;
-  /* 内容区域的内边距 */
+.section_main_right{
+  flex: 7; /* 右部分占 6/10 的宽度 */
+  box-sizing: border-box; /* 避免 padding 或 border 撑大 */
+  padding: 5px; /* 内容区域的内边距 */
   /* 主体区域的背景 */
   /* background-color: rgba(255, 0, 0, 0.4);  */
   height: 100%;
   /* 主体区域的高度 */
 }
-
-.section_main_left {
-  flex: 4;
-  /* 左部分占 4/10 的宽度 */
+.section_main_left{
+  flex: 3; /* 左部分占 4/10 的宽度 */
   /* background-color: rgba(72, 0, 255, 0.4);  */
 }
 

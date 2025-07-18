@@ -19,7 +19,7 @@ print("开始执行查询...")
 # 测试读取一个表
 try:
     with connection.cursor() as cursor:
-        cursor.execute("SELECT * FROM device LIMIT 5;")
+        cursor.execute("SELECT * FROM task LIMIT 5;")
         result = cursor.fetchall()
         for row in result:
             print(row)
