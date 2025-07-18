@@ -82,3 +82,29 @@ def get_device_list():
             "code":1,
             "msg":f"获取设备列表失败: {str(e)}"
         }), 500
+
+@bp.route('/task_list', methods=['GET'])
+# @jwt_required(optional=True)
+def get_task_list():
+    """获取任务列表"""
+    try:
+
+         # 按编号升序排列，限制返回5条
+        tasks = Task.query.order_by(Task.TaskNo.asc()).limit(5).all()
+        task_list = []
+        for task in tasks:
+            task_list.append({
+                "name": task.name,
+                "completion_rate": task.completion,
+            })
+        
+        return jsonify({
+            "code": 0,
+            "msg": "success",
+            "data": task_list
+        })
+    except Exception as e:
+        return jsonify({
+            "code": 1,
+            "msg": f"获取任务列表失败: {str(e)}"
+        }), 500

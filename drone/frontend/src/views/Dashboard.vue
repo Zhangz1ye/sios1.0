@@ -12,15 +12,17 @@
       </div>
       <div class="buttonzone">
         <div class="left-zone">
-          <router-link to="/sys/front/map"><button class="niceButton5"><span>任务分配</span></button></router-link>
-          <router-link to="/CSP/task"><button class="niceButton5"><span>地图构建</span></button></router-link>
+          <router-link to="/task"><button class="niceButton5"><span>任务分配</span></button></router-link>
+          <router-link to="/mapping"><button class="niceButton5"><span>地图构建</span></button></router-link>
+          <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
         </div>
         <div class="center-zone">
         </div>
         <div class="right-zone">
-         <router-link to="/CSP/front/result_page"><button
+         <router-link to="/swarm"><button
                 class="niceButton5"><span>集群控制</span></button></router-link>
-        <router-link to="/sys"><button class="niceButton5"><span>目标监测</span></button></router-link>
+        <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
+        <router-link to="/setting"><button class="niceButton5"><span>系统设置</span></button></router-link>
         </div>
       </div>
       <div class="main">
@@ -117,7 +119,9 @@
                   <span class="warning-label" style="text-align: center;margin-top: 50x;"> 总任务完成度 </span>
                 </div>
                 <div class="section_main_right">
-                  <div id="echart2" style="width: 100%; height: 120px; margin-top: 20px;"></div>
+                  <div class="scroll-container">
+                    <div id="echart2" style="width: 100%; height:200px;"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -166,7 +170,7 @@
                 <div class="section_main_right3 warning-info">
 
 
-                  <div id="delayChart" style="width: 100%; height: 90%; "></div>
+                  <div id="delayChart" style="width: 100%; height: 70%; "></div>
                   <span class="warning-label" style="text-align: center;margin-top: -5px;"> 带宽延迟 </span>
 
                 </div>
@@ -249,11 +253,12 @@ export default {
     }).addTo(miniMap);
      // 加载设备列表
     this.fetchDeviceList();
+    //加载任务列表
     this.fetchTaskList();
     // 初始化 echarts
     this.$nextTick(()=>{
       this.initEchart1();
-      this.initEchart2();
+      // this.initEchart2();
       this.initEchart3();
       this.initEchart4();
       this.initEchart5();
@@ -368,6 +373,9 @@ export default {
             if (response.headers['content-type'].includes('application/json')) {
                 if (response.data.code === 0) {  // 检查业务状态码
                     this.taskList = response.data.data;
+                    this.$nextTick(() => {
+                      this.initEchart2(); // 数据获取后初始化
+                    });
                     console.log("任务数据：", this.taskList);
                 } else {
                     console.error("业务逻辑错误：", response.data.msg);
@@ -447,9 +455,20 @@ export default {
     window.addEventListener('resize', () => this.echart1.resize());
     },
     initEchart2(){
-      this.echart2 = echarts.init(document.getElementById('echart2'));
+      const chartDom = document.getElementById('echart2');
+      this.echart2 = echarts.init(chartDom);
+      if (!this.taskList || this.taskList.length === 0) {
+        console.warn("任务数据未就绪，延迟初始化");
+        return;
+      }
+      
       var names = this.taskList.map(task => task.name);
+       
+
       var completion = this.taskList.map(task => task.completion_rate);
+      console.log("Completion:",completion)
+      const backgroundData = new Array(completion.length).fill(100);
+     
       const option = {
            
               grid: {
@@ -504,6 +523,7 @@ export default {
                   type: 'bar',
                   yAxisIndex: 0,
                   data: completion,
+                 
                   label:{
                         normal:{
                           show:true,
@@ -539,7 +559,7 @@ export default {
                   type: 'bar',
                   yAxisIndex: 1,
                   barGap: '-100%',
-                  data: [99.5,99.5,99.5,99.5,99.5],
+                  data: backgroundData,
                   barWidth: 15,
                   itemStyle: {
                       normal: {
@@ -893,7 +913,9 @@ export default {
             show: false
           },
           axisLabel: {
-            interval: 0
+
+            interval: 0,
+            fontSize: 10, // 设置字体大小为12像素
           }
         },
         yAxis: [
@@ -1738,6 +1760,7 @@ a {
 .button-section{
   height: 33.3%;
 }
+
 .alltitle {
   font-size: .3rem;
   color: #fff;
@@ -2022,7 +2045,41 @@ a {
   /* 可选：柔和阴影 */
 }
 
-
+/* 添加滚动容器 */
+.scroll-container {
+  max-height: 100%; /* 设置最大高度 */
+  overflow-y: auto;  /* 添加垂直滚动条 */
+  width: 98%;
+  padding-right: 5px; /* 为滚动条留出空间 */
+  /* background-color: rgba(255, 0, 0, 0.4); */
+}
+/* 美化滚动条 */
+.scroll-container::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-container::-webkit-scrollbar-track {
+  background: rgba(0, 30, 60, 0.5);
+  border-radius: 4px;
+}
+.scroll-container::-webkit-scrollbar-thumb {
+  background: rgba(0, 150, 255, 0.7);
+  border-radius: 4px;
+}
+/* 调整图表容器高度 */
+#echart2 {
+  width: 100%;
+  height: auto; /* 让图表自适应容器高度 */
+  min-height: 200px; /* 确保最小高度 */
+  /* 移除固定高度 */
+}
+/* 调整任务进度区域高度 */
+.middle-section .section_main2 {
+  height: 90%; /* 增加高度比例 */
+}
+/* 任务进度图表留出更多空间 */
+.section_main_right {
+  height: 100%; /* 填充可用空间 */
+}
 
 
 </style>
