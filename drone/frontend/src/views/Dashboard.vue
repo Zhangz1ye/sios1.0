@@ -1,40 +1,39 @@
 <template>
-    <div class="container mx-auto px-4 py-6 relative z-10">
-      <div class="head">
-        <div class="left-zone">
-        </div>
-        <div class="center-zone">
-         <div class="title">无人集群协同管理系统</div>
-        </div>
-        <div class="right-zone">
-         <div class="time">{{ currentTime }}</div>
-        </div>
+  <div class="container mx-auto px-4 py-6 relative z-10">
+    <div class="head">
+      <div class="left-zone">
       </div>
-      <div class="buttonzone">
-        <div class="left-zone">
-          <router-link to="/task"><button class="niceButton5"><span>任务分配</span></button></router-link>
-          <router-link to="/mapping"><button class="niceButton5"><span>地图构建</span></button></router-link>
-          <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
-        </div>
-        <div class="center-zone">
-        </div>
-        <div class="right-zone">
-         <router-link to="/swarm"><button
-                class="niceButton5"><span>集群控制</span></button></router-link>
+      <div class="center-zone">
+        <div class="title">无人集群协同管理系统</div>
+      </div>
+      <div class="right-zone">
+        <div class="time">{{ currentTime }}</div>
+      </div>
+    </div>
+    <div class="buttonzone">
+      <div class="left-zone">
+        <router-link to="/task"><button class="niceButton5"><span>任务分配</span></button></router-link>
+        <router-link to="/mapping"><button class="niceButton5"><span>地图构建</span></button></router-link>
+        <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
+      </div>
+      <div class="center-zone">
+      </div>
+      <div class="right-zone">
+        <router-link to="/swarm"><button class="niceButton5"><span>集群控制</span></button></router-link>
         <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
         <router-link to="/setting"><button class="niceButton5"><span>系统设置</span></button></router-link>
-        </div>
       </div>
-      <div class="main">
-        <div class="task-map-container">
-          <div id="task-map"></div>
-          
-          <div v-show="showLeft" class="overlay left-overlay">
-            <div class="section top-section">
-              <div class="section_header warning-info">
-                监控视频
-              </div>
-              <div class="section_main">
+    </div>
+    <div class="main">
+      <div class="task-map-container">
+        <div id="task-map"></div>
+
+        <div v-show="showLeft" class="overlay left-overlay">
+          <div class="section top-section">
+            <div class="section_header warning-info">
+              监控视频
+            </div>
+            <div class="section_main">
               <div class="video-grid">
                 <video src="/videos/test1.mp4" controls autoplay muted></video>
                 <video src="/videos/test2.mp4" controls autoplay muted></video>
@@ -64,11 +63,11 @@
                     <td>{{ device.device_class }}</td>
                     <td>{{ device.role }}</td>
                     <td>
-                      <span class="status-indicator" :class="{ 
+                      <span class="status-indicator" :class="{
                         'online': device.status == 1,
                         'offline': device.status == 0,
                         'error': device.status == 2
-                       }"></span>
+                      }"></span>
 
 
                     </td>
@@ -117,24 +116,24 @@
               任务进度
             </div>
 
-              <div class="section_main2">
-                <div class="section_main_left">
-                  <div id="echart1" style="width: 100%; height: 70%;"></div>
-                  <span class="warning-label" style="text-align: center;margin-top: 50x;"> 总任务完成度 </span>
-                </div>
-                <div class="section_main_right">
-                  <div class="scroll-container">
-                    <div id="echart2" style="width: 100%; height:200px;"></div>
-                  </div>
+            <div class="section_main2">
+              <div class="section_main_left">
+                <div id="echart1" style="width: 100%; height: 70%;"></div>
+                <span class="warning-label" style="text-align: center;margin-top: 50x;"> 总任务完成度 </span>
+              </div>
+              <div class="section_main_right">
+                <div class="scroll-container">
+                  <div id="echart2" style="width: 100%; height:200px;"></div>
                 </div>
               </div>
             </div>
-            <div class="section bottom-section warning-info">
-              任务效能分析
-              <div id="echart6" style="width: 100%; height:100%; margin-top: 10px;"></div>
-            </div>
           </div>
-          <button class="niceButton6 edge-button right-btn" @click="toggleRight">
+          <div class="section bottom-section warning-info">
+            任务效能分析
+            <div id="echart6" style="width: 100%; height:100%; margin-top: 10px;"></div>
+          </div>
+        </div>
+        <button class="niceButton6 edge-button right-btn" @click="toggleRight">
           {{ showRight ? '→' : '←' }}
         </button>
         <div class="overlay bottom-overlay" v-show="showBottom">
@@ -174,8 +173,8 @@
               <div class="section_main_right3 warning-info">
 
 
-                  <div id="delayChart" style="width: 100%; height: 70%; "></div>
-                  <span class="warning-label" style="text-align: center;margin-top: -5px;"> 带宽延迟 </span>
+                <div id="delayChart" style="width: 100%; height: 70%; "></div>
+                <span class="warning-label" style="text-align: center;margin-top: -5px;"> 带宽延迟 </span>
 
               </div>
             </div>
@@ -218,11 +217,11 @@ export default {
       timer: null,
       showLeft: true,
       showRight: true,
-      showBottom: true ,
+      showBottom: true,
       //设备列表
       showBottom: true,
       deviceList: [],
-      cars:[],
+      cars: [],
       currentWarningCount: 0,
       totalWarningCount: 13,
       vehiclePositions: [
@@ -239,9 +238,9 @@ export default {
 
       //任务名称以及任务完成度
       taskList: [],
-      map:null,
-      miniMap:null,
-      markers:[],
+      map: null,
+      miniMap: null,
+      markers: [],
     };
   },
   mounted() {
@@ -249,12 +248,63 @@ export default {
     this.startUpdatingDelayChart();
     this.updateTime();
     this.timer = setInterval(this.updateTime, 1000);
-    this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    // this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
+    // L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    //   maxZoom: 22,
+    //   attribution: 'Tiles © Esri'
+    // }).addTo(this.map);
+
+    this.streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
       attribution: 'Tiles © Esri'
-    }).addTo(this.map);
-    
+    });
+
+    this.satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 22,
+      attribution: 'Tiles © Esri'
+    });
+
+    this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
+    this.streetLayer.addTo(this.map);
+
+
+    // 添加图层切换控件
+    // 创建按钮 DOM 元素
+    const div = L.DomUtil.create('div', 'custom-top-center-button');
+
+    // 初始根据当前图层判断按钮文字
+    div.innerHTML = this.map.hasLayer(this.streetLayer)
+      ? '<span style="color:#fff;font-size:16px;">切换卫星地图</span>'
+      : '<span style="color:#fff;font-size:16px;">切换街道地图</span>';
+
+    div.style.backgroundColor = 'rgba(0,16,152,0.8)';
+    div.style.width = '120px';
+    div.style.height = '40px';
+    div.style.display = 'flex';
+    div.style.alignItems = 'center';
+    div.style.justifyContent = 'center';
+    div.style.cursor = 'pointer';
+    div.style.borderRadius = '4px';
+    div.style.color = '#fff';
+    div.style.userSelect = 'none';
+
+    div.onclick = () => {
+      if (this.map.hasLayer(this.streetLayer)) {
+        this.map.removeLayer(this.streetLayer);
+        this.satelliteLayer.addTo(this.map);
+        div.innerHTML = '<span style="color:#fff;font-size:16px;">切换平面地图</span>';
+      } else {
+        this.map.removeLayer(this.satelliteLayer);
+        this.streetLayer.addTo(this.map);
+        div.innerHTML = '<span style="color:#fff;font-size:16px;">切换卫星地图</span>';
+      }
+    };
+
+    this.map.getContainer().appendChild(div);
+
+
+
+
     this.miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
@@ -264,7 +314,7 @@ export default {
     this.fetchDeviceList();
     //加载任务列表
     this.fetchTaskList();
-    
+
 
 
 
@@ -359,70 +409,70 @@ export default {
           console.log(response.headers['content-type'])
           if (response.headers['content-type'].includes('application/json')) {
 
-                if (response.data.code === 0) {  // 检查业务状态码
-                    this.deviceList = response.data.data;
-                    console.log("设备数据：", this.deviceList);
-                    this.cars = this.deviceList.map(device => {
-                      console.log("单个设备对象:", device);
-                      console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
-                      // 根据设备类型或状态映射图片
-                      let imageUrl = '/src/assets/imgs/car1.png';
-                     
-                      
-                      // 映射状态文本
-                      let statusText;
-                      switch(device.status) {
-                        case 0: statusText = '离线'; break;
-                        case 1: statusText = '运行中'; break;
-                        case 2: statusText = '故障'; break;
-                        default: statusText = '未知';
-                      }
-                      
-                      return {
-                        id: device.id,
-                        lat: device['x-coordinate'], // 假设API返回中有经纬度
-                        lng: device['y-coordinate'],
-                        status: statusText,
-                        imageUrl: imageUrl
-                      };
-                    });
-                    
-                    // 在这里创建标记
-                    this.createVehicleMarkers();
-                    console.log("设备列表读取成功");
+            if (response.data.code === 0) {  // 检查业务状态码
+              this.deviceList = response.data.data;
+              console.log("设备数据：", this.deviceList);
+              this.cars = this.deviceList.map(device => {
+                console.log("单个设备对象:", device);
+                console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
+                // 根据设备类型或状态映射图片
+                let imageUrl = '/src/assets/imgs/car1.png';
 
-                    
-                } else {
-                    console.error("业务逻辑错误：", response.data.msg);
+
+                // 映射状态文本
+                let statusText;
+                switch (device.status) {
+                  case 0: statusText = '离线'; break;
+                  case 1: statusText = '运行中'; break;
+                  case 2: statusText = '故障'; break;
+                  default: statusText = '未知';
                 }
+
+                return {
+                  id: device.id,
+                  lat: device['x-coordinate'], // 假设API返回中有经纬度
+                  lng: device['y-coordinate'],
+                  status: statusText,
+                  imageUrl: imageUrl
+                };
+              });
+
+              // 在这里创建标记
+              this.createVehicleMarkers();
+              console.log("设备列表读取成功");
+
+
             } else {
-                console.error("非JSON响应：", response.data);
+              console.error("业务逻辑错误：", response.data.msg);
             }
+          } else {
+            console.error("非JSON响应：", response.data);
+          }
         })
         .catch(error => {
-            if (error.response) {
-                console.error(`HTTP错误 ${error.response.status}:`, 
-                            error.response.data);
-            } else {
-                console.error("网络错误：", error.message);
-            }
+          if (error.response) {
+            console.error(`HTTP错误 ${error.response.status}:`,
+              error.response.data);
+          } else {
+            console.error("网络错误：", error.message);
+          }
         });
     },
 
-        // 添加创建标记的方法
+    // 添加创建标记的方法
     createVehicleMarkers() {
       // 确保地图实例存在
       if (!this.map) {
         console.error("地图实例未初始化");
         return;
       }
-       // 清除现有标记
+      // 清除现有标记
       this.markers.forEach(marker => this.map.removeLayer(marker));
       this.markers = [];
       this.cars.forEach(car => {
         const lat = parseFloat(car.lat);
         const lng = parseFloat(car.lng);
-        
+
         if (isNaN(lat) || isNaN(lng)) {
           console.warn(`设备 ${car.id} 坐标无效: ${car.lat}, ${car.lng}`);
           return;
@@ -458,21 +508,21 @@ export default {
 
     // 使用axios获取任务列表
     fetchTaskList() {
-        axios.get('/api/dashboard/task_list') //这里是后端实际接口
+      axios.get('/api/dashboard/task_list') //这里是后端实际接口
         .then(response => {
-            if (response.headers['content-type'].includes('application/json')) {
-                if (response.data.code === 0) {  // 检查业务状态码
-                    this.taskList = response.data.data;
-                    this.$nextTick(() => {
-                      this.initEchart2(); // 数据获取后初始化
-                    });
-                    // console.log("任务数据：", this.taskList);
-                } else {
-                    console.error("业务逻辑错误：", response.data.msg);
-                }
+          if (response.headers['content-type'].includes('application/json')) {
+            if (response.data.code === 0) {  // 检查业务状态码
+              this.taskList = response.data.data;
+              this.$nextTick(() => {
+                this.initEchart2(); // 数据获取后初始化
+              });
+              // console.log("任务数据：", this.taskList);
             } else {
-                console.error("非JSON响应：", response.data);
+              console.error("业务逻辑错误：", response.data.msg);
             }
+          } else {
+            console.error("非JSON响应：", response.data);
+          }
         })
         .catch(error => {
           if (error.response) {
@@ -544,44 +594,44 @@ export default {
       this.echart1.setOption(option);
       window.addEventListener('resize', () => this.echart1.resize());
     },
-    initEchart2(){
+    initEchart2() {
       const chartDom = document.getElementById('echart2');
       this.echart2 = echarts.init(chartDom);
       if (!this.taskList || this.taskList.length === 0) {
         console.warn("任务数据未就绪，延迟初始化");
         return;
       }
-      
+
       var names = this.taskList.map(task => task.name);
-       
+
 
       var completion = this.taskList.map(task => task.completion_rate);
-      console.log("Completion:",completion)
+      console.log("Completion:", completion)
       const backgroundData = new Array(completion.length).fill(100);
-     
+
       const option = {
-           
-              grid: {
-                  left: '5%',
-                  top:'10%',
-                  right: '5%',
-                  bottom: '0%',
-                  containLabel: true
-              },
-              xAxis: [{
-                  show: false,
-              }],
-              yAxis: [{
-                      axisTick:'none',
-                      axisLine:'none',
-                      offset:'7',
-                      axisLabel: {
-                              textStyle: {
-                                  color: 'rgba(255,255,255,.6)',
-                                  fontSize:'10',
-                              }
-                          },
-                      data: names,
+
+        grid: {
+          left: '5%',
+          top: '10%',
+          right: '5%',
+          bottom: '0%',
+          containLabel: true
+        },
+        xAxis: [{
+          show: false,
+        }],
+        yAxis: [{
+          axisTick: 'none',
+          axisLine: 'none',
+          offset: '7',
+          axisLabel: {
+            textStyle: {
+              color: 'rgba(255,255,255,.6)',
+              fontSize: '10',
+            }
+          },
+          data: names,
 
         }, {
           axisTick: 'none',
@@ -594,71 +644,71 @@ export default {
           },
           data: []
 
-                       },{
-                      name:'单位：件',
-                          nameGap:'50',
-                          nameTextStyle:{
-                            color: 'rgba(255,255,255,.6)',
-                              fontSize:'16',
-                          },
-                      axisLine:{
-                        lineStyle:{
-                          color:'rgba(0,0,0,0)'
-                        }
-                      },
-                      data: [],
-              }],
-              series: [{
-                  name: '条',
-                  type: 'bar',
-                  yAxisIndex: 0,
-                  data: completion,
-                 
-                  label:{
-                        normal:{
-                          show:true,
-                          position: [10, 5], // x偏移10px，y偏移-10px（向上）
-                          // position:'right',
-                          formatter:function(param){
-                            return param.value + '%';
-                          },
-                          textStyle:{
-                            color: 'rgba(255,255,255,.8)',
-                             fontSize:'8',
-                          }
-                        }
-                  },
-                  barWidth: 15,
-                  itemStyle: {
-                      normal: {
-                          color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [{
-                                  offset: 0,
-                                  color: '#03c893'
-                              },
-                              {
-                                  offset: 1,
-                                  color: '#0091ff'
-                              }
-                          ]),
-                          barBorderRadius: 15,
-                      }
-                  },
-                  z: 2
-              }, {
-                  name: '白框',
-                  type: 'bar',
-                  yAxisIndex: 1,
-                  barGap: '-100%',
-                  data: backgroundData,
-                  barWidth: 15,
-                  itemStyle: {
-                      normal: {
-                        color:'rgba(0,0,0,.2)',
-                          barBorderRadius:15,
-                      }
-                  },
-                  z: 1
-              }]
+        }, {
+          name: '单位：件',
+          nameGap: '50',
+          nameTextStyle: {
+            color: 'rgba(255,255,255,.6)',
+            fontSize: '16',
+          },
+          axisLine: {
+            lineStyle: {
+              color: 'rgba(0,0,0,0)'
+            }
+          },
+          data: [],
+        }],
+        series: [{
+          name: '条',
+          type: 'bar',
+          yAxisIndex: 0,
+          data: completion,
+
+          label: {
+            normal: {
+              show: true,
+              position: [10, 5], // x偏移10px，y偏移-10px（向上）
+              // position:'right',
+              formatter: function (param) {
+                return param.value + '%';
+              },
+              textStyle: {
+                color: 'rgba(255,255,255,.8)',
+                fontSize: '8',
+              }
+            }
+          },
+          barWidth: 15,
+          itemStyle: {
+            normal: {
+              color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [{
+                offset: 0,
+                color: '#03c893'
+              },
+              {
+                offset: 1,
+                color: '#0091ff'
+              }
+              ]),
+              barBorderRadius: 15,
+            }
+          },
+          z: 2
+        }, {
+          name: '白框',
+          type: 'bar',
+          yAxisIndex: 1,
+          barGap: '-100%',
+          data: backgroundData,
+          barWidth: 15,
+          itemStyle: {
+            normal: {
+              color: 'rgba(0,0,0,.2)',
+              barBorderRadius: 15,
+            }
+          },
+          z: 1
+        }]
       };
       this.echart2.setOption(option);
       window.addEventListener('resize', () => this.echart2.resize());
@@ -1161,32 +1211,32 @@ export default {
 
   },
 
-  resizeEcharts(){
-        if(this.echart1){
-          this.echart1.resize();
-        }
-        if(this.echart2){
-          this.echart2.resize();
-        }
-        if(this.echart3){
-          this.echart3.resize();
-        }
-        if(this.echart4){
-          this.echart4.resize();
-        }
-        if(this.echart5){
-          this.echart5.resize();
-        }
-        if(this.echart6){
-          this.echart6.resize();
-        }
+  resizeEcharts() {
+    if (this.echart1) {
+      this.echart1.resize();
+    }
+    if (this.echart2) {
+      this.echart2.resize();
+    }
+    if (this.echart3) {
+      this.echart3.resize();
+    }
+    if (this.echart4) {
+      this.echart4.resize();
+    }
+    if (this.echart5) {
+      this.echart5.resize();
+    }
+    if (this.echart6) {
+      this.echart6.resize();
+    }
 
-        // if(this.echart8){
-        //   this.echart8.resize();
-        // }
-        // if(this.echart9){
-        //   this.echart9.resize();
-        // }
+    // if(this.echart8){
+    //   this.echart8.resize();
+    // }
+    // if(this.echart9){
+    //   this.echart9.resize();
+    // }
 
   },
 
@@ -1615,17 +1665,22 @@ a {
 }
 
 .section_main_left,
-.section_main_right{
-  flex: 7; /* 右部分占 6/10 的宽度 */
-  box-sizing: border-box; /* 避免 padding 或 border 撑大 */
-  padding: 5px; /* 内容区域的内边距 */
+.section_main_right {
+  flex: 7;
+  /* 右部分占 6/10 的宽度 */
+  box-sizing: border-box;
+  /* 避免 padding 或 border 撑大 */
+  padding: 5px;
+  /* 内容区域的内边距 */
   /* 主体区域的背景 */
   /* background-color: rgba(255, 0, 0, 0.4);  */
   height: 100%;
   /* 主体区域的高度 */
 }
-.section_main_left{
-  flex: 3; /* 左部分占 4/10 的宽度 */
+
+.section_main_left {
+  flex: 3;
+  /* 左部分占 4/10 的宽度 */
   /* background-color: rgba(72, 0, 255, 0.4);  */
 }
 
@@ -1881,15 +1936,20 @@ a {
   /* 发光效果 */
   animation: pulse 1.5s infinite alternate;
 }
+
 .status-indicator.offline {
-  background: #888888; /* 离线灰色 */
+  background: #888888;
+  /* 离线灰色 */
   box-shadow: 0 0 5px #888;
 }
+
 .status-indicator.error {
-  background: #ff0000; /* 故障红色 */
+  background: #ff0000;
+  /* 故障红色 */
   box-shadow: 0 0 10px #f00, 0 0 20px rgba(255, 0, 0, 0.5);
   animation: pulse-red 1.5s infinite alternate;
 }
+
 @keyframes pulse {
   from {
     box-shadow: 0 0 5px #0f0, 0 0 10px rgba(0, 255, 0, 0.5);
@@ -2028,39 +2088,59 @@ a {
 
 /* 添加滚动容器 */
 .scroll-container {
-  max-height: 100%; /* 设置最大高度 */
-  overflow-y: auto;  /* 添加垂直滚动条 */
+  max-height: 100%;
+  /* 设置最大高度 */
+  overflow-y: auto;
+  /* 添加垂直滚动条 */
   width: 98%;
-  padding-right: 5px; /* 为滚动条留出空间 */
+  padding-right: 5px;
+  /* 为滚动条留出空间 */
   /* background-color: rgba(255, 0, 0, 0.4); */
 }
+
 /* 美化滚动条 */
 .scroll-container::-webkit-scrollbar {
   width: 8px;
 }
+
 .scroll-container::-webkit-scrollbar-track {
   background: rgba(0, 30, 60, 0.5);
   border-radius: 4px;
 }
+
 .scroll-container::-webkit-scrollbar-thumb {
   background: rgba(0, 150, 255, 0.7);
   border-radius: 4px;
 }
+
 /* 调整图表容器高度 */
 #echart2 {
   width: 100%;
-  height: auto; /* 让图表自适应容器高度 */
-  min-height: 200px; /* 确保最小高度 */
+  height: auto;
+  /* 让图表自适应容器高度 */
+  min-height: 200px;
+  /* 确保最小高度 */
   /* 移除固定高度 */
 }
+
 /* 调整任务进度区域高度 */
 .middle-section .section_main2 {
-  height: 90%; /* 增加高度比例 */
+  height: 90%;
+  /* 增加高度比例 */
 }
+
 /* 任务进度图表留出更多空间 */
 .section_main_right {
-  height: 100%; /* 填充可用空间 */
+  height: 100%;
+  /* 填充可用空间 */
 }
 
-
+/* 加入你的 <style> 块 */
+::v-deep(.custom-top-center-button) {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+}
 </style>
