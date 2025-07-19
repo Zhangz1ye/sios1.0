@@ -69,9 +69,12 @@ def get_device_list():
                 "name": dev.name,
                 "status": dev.status,
                 "device_class": dev.device_class.name if dev.device_class else None,
-                "role": dev.role.name if dev.role else None
+                "role": dev.role.name if dev.role else None,
+                "x-coordinate": dev.X_coordinate,
+                "y-coordinate": dev.Y_coordinate,
+                "team": dev.team.name if dev.team else None,
             })
-        
+       
         return jsonify({
             "code":0,
             "msg":"success",

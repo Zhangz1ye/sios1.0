@@ -64,7 +64,11 @@
                     <td>{{ device.device_class }}</td>
                     <td>{{ device.role }}</td>
                     <td>
-                      <span class="status-indicator" :class="{ 'online': device.status == 1 }"></span>
+                      <span class="status-indicator" :class="{ 
+                        'online': device.status == 1,
+                        'offline': device.status == 0,
+                        'error': device.status == 2
+                       }"></span>
 
 
                     </td>
@@ -218,6 +222,7 @@ export default {
       //设备列表
       showBottom: true,
       deviceList: [],
+      cars:[],
       currentWarningCount: 0,
       totalWarningCount: 13,
       vehiclePositions: [
@@ -234,6 +239,9 @@ export default {
 
       //任务名称以及任务完成度
       taskList: [],
+      map:null,
+      miniMap:null,
+      markers:[],
     };
   },
   mounted() {
@@ -241,44 +249,25 @@ export default {
     this.startUpdatingDelayChart();
     this.updateTime();
     this.timer = setInterval(this.updateTime, 1000);
-    const map = L.map('task-map').setView([22.350745, 113.579847], 15);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
       attribution: 'Tiles © Esri'
-    }).addTo(map);
-    const cars = [
-      { id: 1, lat: 22.348453, lng: 113.589861, status: '运行中', imageUrl: '/src/assets/imgs/car1.png' },
-      { id: 2, lat: 22.351845, lng: 113.579847, status: '待机', imageUrl: '/src/assets/imgs/car1.png' },
-      { id: 3, lat: 22.349275, lng: 113.582172, status: '故障', imageUrl: '/src/assets/imgs/car1.png' },
-    ]
-
-    cars.forEach(car => {
-      const icon = L.icon({
-        iconUrl: car.imageUrl,
-        iconSize: [40, 40],
-        iconAnchor: [20, 20],
-        popupAnchor: [0, -20]
-      })
-
-      const marker = L.marker([car.lat, car.lng], { icon }).addTo(map)
-
-      marker.bindPopup(`
-      <div style="text-align: center;">
-        <strong>无人车 ID：${car.id}</strong><br>
-        状态：${car.status}<br>
-        <img src="${car.imageUrl}" style="width: 60px; height: 60px; margin-top: 4px;">
-      </div>
-    `)
-    })
-    const miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
+    }).addTo(this.map);
+    
+    this.miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 22,
       
-    }).addTo(miniMap);
+    }).addTo(this.miniMap);
     // 加载设备列表
     this.fetchDeviceList();
     //加载任务列表
     this.fetchTaskList();
+    
+
+
+
     // 初始化 echarts
     this.$nextTick(() => {
       this.initEchart1();
@@ -372,7 +361,37 @@ export default {
 
                 if (response.data.code === 0) {  // 检查业务状态码
                     this.deviceList = response.data.data;
-                    // console.log("设备数据：", this.deviceList);
+                    console.log("设备数据：", this.deviceList);
+                    this.cars = this.deviceList.map(device => {
+                      console.log("单个设备对象:", device);
+                      console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
+                      // 根据设备类型或状态映射图片
+                      let imageUrl = '/src/assets/imgs/car1.png';
+                     
+                      
+                      // 映射状态文本
+                      let statusText;
+                      switch(device.status) {
+                        case 0: statusText = '离线'; break;
+                        case 1: statusText = '运行中'; break;
+                        case 2: statusText = '故障'; break;
+                        default: statusText = '未知';
+                      }
+                      
+                      return {
+                        id: device.id,
+                        lat: device['x-coordinate'], // 假设API返回中有经纬度
+                        lng: device['y-coordinate'],
+                        status: statusText,
+                        imageUrl: imageUrl
+                      };
+                    });
+                    
+                    // 在这里创建标记
+                    this.createVehicleMarkers();
+                    console.log("设备列表读取成功");
+
+                    
                 } else {
                     console.error("业务逻辑错误：", response.data.msg);
                 }
@@ -389,6 +408,54 @@ export default {
             }
         });
     },
+
+        // 添加创建标记的方法
+    createVehicleMarkers() {
+      // 确保地图实例存在
+      if (!this.map) {
+        console.error("地图实例未初始化");
+        return;
+      }
+       // 清除现有标记
+      this.markers.forEach(marker => this.map.removeLayer(marker));
+      this.markers = [];
+      this.cars.forEach(car => {
+        const lat = parseFloat(car.lat);
+        const lng = parseFloat(car.lng);
+        
+        if (isNaN(lat) || isNaN(lng)) {
+          console.warn(`设备 ${car.id} 坐标无效: ${car.lat}, ${car.lng}`);
+          return;
+        }
+
+
+
+
+        const icon = L.icon({
+          iconUrl: car.imageUrl,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+          popupAnchor: [0, -20]
+        });
+
+        const marker = L.marker([car.lat, car.lng], { icon }).addTo(this.map);
+
+        marker.bindPopup(`
+          <div style="text-align: center;">
+            <strong>${car.device_class || '设备'} ID：${car.id}</strong>
+            <br>设备类型：${car.status}<br>
+            <br>状态：${car.status}<br>
+
+            
+          </div>
+        `);
+        this.markers.push(marker);
+        console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
+      });
+    },
+
+
+
     // 使用axios获取任务列表
     fetchTaskList() {
         axios.get('/api/dashboard/task_list') //这里是后端实际接口
@@ -399,7 +466,7 @@ export default {
                     this.$nextTick(() => {
                       this.initEchart2(); // 数据获取后初始化
                     });
-                    console.log("任务数据：", this.taskList);
+                    // console.log("任务数据：", this.taskList);
                 } else {
                     console.error("业务逻辑错误：", response.data.msg);
                 }
@@ -1027,236 +1094,6 @@ export default {
       window.addEventListener('resize', () => this.echart6.resize());
     },
 
-//     initEchart8(){
-//       this.echart8 = echarts.init(document.getElementById('echart8'));
-//       var value = 85;
-//       const option = {
-        
-//         title: {
-//             //text: `${value}万辆`,
-//             text: `今日上线`,
-//             subtext: '',
-//             left: 'center',
-//             top: 'center',//top待调整
-//             textStyle: {
-//                 color: '#fff',
-//                 fontSize: 16,
-//                 fontFamily: 'PingFangSC-Regular'
-//             },
-//             subtextStyle: {
-//                 color: '#ff',
-//                 fontSize: 14,
-//                 fontFamily: 'PingFangSC-Regular',
-//                 top: 'center'
-//             },
-//             itemGap: -1//主副标题间距
-//         },
-
-    //         series: [{
-    //             name: 'pie1',
-    //             type: 'pie',
-    //             clockWise: true,
-    //             radius: ['65%', '70%'],
-    //             itemStyle: {
-    //                 normal: {
-    //                     label: {
-    //                         show: false
-    //                     },
-    //                     labelLine: {
-    //                         show: false
-    //                     }
-    //                 }
-    //             },
-    //             hoverAnimation: false,
-    //             data: [{
-    //                 value: value,
-    //                 name: 'completed',
-    //                 itemStyle: {
-    //                     normal: {
-    //                         borderWidth: 8,
-    //                         borderColor: { 
-    //                             colorStops: [{
-    //                                 offset: 0,
-    //                                 color: '#02df94' || '#25d6bc' // 0% 处的颜色
-    //                             }, {
-    //                                 offset: 1,
-    //                                 color: '#28d3d0' || '#14dbaa' // 100% 处的颜色
-    //                             }]
-    //                         },
-    //                         color: { // 完成的圆环的颜色
-    //                             colorStops: [{
-    //                                 offset: 0,
-    //                                 color: '#02df94' || '#25d6bc' // 0% 处的颜色
-    //                             }, {
-    //                                 offset: 1,
-    //                                 color: '#28d3d0' || '#14dbaa' // 100% 处的颜色
-    //                             }]
-    //                         },
-    //                         label: {
-    //                             show: false
-    //                         },
-    //                         labelLine: {
-    //                             show: false
-    //                         }
-    //                     }
-    //                 }
-    //             }, {
-    //                 name: 'gap',
-    //                 value: 100 - value,
-    //                 itemStyle: {
-    //                     normal: {
-    //                         label: {
-    //                             show: false
-    //                         },
-    //                         labelLine: {
-    //                             show: false
-    //                         },
-    //                         color: 'rgba(0, 0, 0, 0)',
-    //                         borderColor: 'rgba(0, 0, 0, 0)',
-    //                         borderWidth: 0
-    //                     }
-    //                 }
-    //             }]
-    //         }]
-    //       }
-    //       this.echart8.setOption(option);
-    //       window.addEventListener('resize', () => this.echart8.resize());
-    //     },
-    // initEchart9(){
-    //   const echart9Dom = document.getElementById('echart9');
-    //   if(!echart9Dom){
-    //     console.error("No Echart9");
-    //     return;
-    //   }
-    //   console.log("Succrss!");
-    //   this.echart9 = echarts.init(echart9Dom);
-    //   const option = {
-    //     grid: {
-    //       top: 45,
-    //       bottom: "15%"
-    //     },
-    //     legend: {
-    //       data: ["任务完成次数", "任务完成率"],
-    //       right: "20%",
-    //       itemWidth: 18,
-    //       itemHeight: 12,
-    //       textStyle: {
-    //         color: "#fff"
-    //       }
-    //     },
-    //     xAxis: {
-    //       data: [
-    //         "1月",
-    //         "2月",
-    //         "3月",
-    //         "4月",
-    //         "5月",
-    //         "6月",
-    //         "7月",
-    //         "8月",
-    //         "9月",
-    //         "10月",
-    //         "11月",
-    //         "12月"
-    //       ],
-    //       axisLine: {
-    //         show: false,
-    //         lineStyle: {
-    //           color: "#07bffb"
-    //         }
-    //       },
-    //       axisTick: {
-    //         show: false
-    //       },
-    //       axisLabel: {
-    //         interval: 0
-    //       }
-    //     },
-    //     yAxis: [
-    //       {
-    //         name: "次数",
-    //         axisLine: {
-    //           show: false,
-    //           lineStyle: {
-    //             color: "#07bffb"
-    //           }
-    //         },
-    //         splitLine: {
-    //           show: false
-    //         },
-    //         axisTick: {
-    //           show: false
-    //         },
-    //         interval: 5,
-    //         min: 0,
-    //         max: 20,
-    //         position: "left"
-    //       },
-    //       {
-    //         name: "完成率(%)",
-    //         max: 100,
-    //         min: 0,
-    //         axisLabel: {
-    //           formatter: "{value}"
-    //         },
-    //         axisLine: {
-    //           show: false,
-    //           lineStyle: {
-    //             color: "#07bffb"
-    //           }
-    //         },
-    //         splitLine: {
-    //           show: false
-    //         },
-    //         axisTick: {
-    //           show: false
-    //         },
-    //         position: "right"
-    //       }
-    //     ],
-    //     series: [
-    //       {
-    //         name: "任务完成次数",
-    //         type: "bar",
-    //         barWidth: "40%",
-    //         barGap: 5,
-    //         itemStyle: {
-    //           normal: {
-    //             color: new echarts.graphic.LinearGradient(
-    //               0,
-    //               0,
-    //               0,
-    //               1,
-    //               [
-    //                 {
-    //                   offset: 0,
-    //                   color: "#00fecc"
-    //                 },
-    //                 {
-    //                   offset: 0.8,
-    //                   color: "#2690cf"
-    //                 }
-    //               ],
-    //               false
-    //             )
-    //           }
-    //         },
-    //         data: [2.5, 5.4, 6.4, 4.4, 5.7, 11, 12, 10, 8, 14, 18, 19]
-    //       },
-    //       {
-    //         name: "任务完成率",
-    //         type: "line",
-    //         itemStyle: {
-    //           color: "#fff"
-    //         },
-    //         yAxisIndex: 1,
-    //         data: [10, 8, 36, 12, 24, 16, 48, 32, 18, 14, 66, 70]
-    //       }
-    //     ]
-    //   };
-    //   this.echart9.setOption(option);
-    //   window.addEventListener('resize', () => this.echart9.resize());
-    // },
     initDelayChart() {
       const chartDom = document.getElementById('delayChart');
       if (!chartDom) {
@@ -2044,7 +1881,15 @@ a {
   /* 发光效果 */
   animation: pulse 1.5s infinite alternate;
 }
-
+.status-indicator.offline {
+  background: #888888; /* 离线灰色 */
+  box-shadow: 0 0 5px #888;
+}
+.status-indicator.error {
+  background: #ff0000; /* 故障红色 */
+  box-shadow: 0 0 10px #f00, 0 0 20px rgba(255, 0, 0, 0.5);
+  animation: pulse-red 1.5s infinite alternate;
+}
 @keyframes pulse {
   from {
     box-shadow: 0 0 5px #0f0, 0 0 10px rgba(0, 255, 0, 0.5);
