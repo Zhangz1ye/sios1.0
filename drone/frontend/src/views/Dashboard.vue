@@ -256,9 +256,9 @@ export default {
     }).addTo(this.map);
     
     this.miniMap = L.map('mini-map').setView([22.2559, 113.5411], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
-      
+      attribution: 'Tiles © Esri'
     }).addTo(this.miniMap);
     // 加载设备列表
     this.fetchDeviceList();
