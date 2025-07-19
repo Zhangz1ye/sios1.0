@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.33, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.18, for Win64 (x86_64)
 --
--- Host: localhost    Database: distributed_sys
+-- Host: 127.0.0.1    Database: distributed_sys
 -- ------------------------------------------------------
--- Server version	8.0.33
+-- Server version	8.0.18
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -23,18 +23,18 @@ DROP TABLE IF EXISTS `device`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `device` (
-  `DNo` int NOT NULL AUTO_INCREMENT,
-  `name` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `DNo` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `X_coordinate` float DEFAULT NULL,
   `Y_coordinate` float DEFAULT NULL,
-  `ipaddress` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `img` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ipaddress` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `img` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` tinyint(1) DEFAULT NULL,
-  `DCNo` int DEFAULT NULL,
-  `ModelNo` int DEFAULT NULL,
-  `RNo` int DEFAULT NULL,
-  `TeamNo` int DEFAULT NULL,
-  `CNo` int DEFAULT NULL,
+  `DCNo` int(11) DEFAULT NULL,
+  `ModelNo` int(11) DEFAULT NULL,
+  `RNo` int(11) DEFAULT NULL,
+  `TeamNo` int(11) DEFAULT NULL,
+  `CNo` int(11) DEFAULT NULL,
   PRIMARY KEY (`DNo`),
   KEY `DCNo` (`DCNo`),
   KEY `ModelNo` (`ModelNo`),
@@ -55,7 +55,7 @@ CREATE TABLE `device` (
 
 LOCK TABLES `device` WRITE;
 /*!40000 ALTER TABLE `device` DISABLE KEYS */;
-INSERT INTO `device` VALUES (1,'侦察无人机1',2,1,'192.168.1.3',NULL,1,1,2,1,1,1),(2,'侦察无人机2',3,1,'192.168.1.4',NULL,1,1,2,1,1,1),(3,'运输无人机1',1,2,'192.168.1.5',NULL,1,1,1,3,1,1),(4,'计算无人机1',2,2,'192.168.1.6',NULL,1,1,1,2,1,1),(5,'运输无人车1',3,2,'192.168.1.7',NULL,1,2,2,3,1,1),(6,'侦察无人车1',1,3,'192.168.1.8',NULL,1,2,1,1,1,1);
+INSERT INTO `device` VALUES (1,'侦察无人机1',22.3485,113.59,'192.168.1.3',NULL,1,1,2,1,1,1),(2,'侦察无人机2',22.3518,113.58,'192.168.1.4',NULL,0,1,2,1,1,1),(3,'运输无人机1',22.3493,113.582,'192.168.1.5',NULL,2,1,1,3,1,1),(4,'计算无人机1',22.3485,113.582,'192.168.1.6',NULL,1,1,1,2,1,1),(5,'运输无人车1',22.3518,113.59,'192.168.1.7',NULL,1,2,2,3,1,1),(6,'侦察无人车1',22.3493,113.58,'192.168.1.8',NULL,0,2,1,1,1,1);
 /*!40000 ALTER TABLE `device` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -68,4 +68,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-07-04 12:51:43
+-- Dump completed on 2025-07-19 15:36:15
