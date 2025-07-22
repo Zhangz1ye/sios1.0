@@ -11,6 +11,8 @@ import NavigationBar from './components/NavigationBar.vue';
 import { onMounted } from 'vue';
 import { useVehicleStore } from './store/vehicleStorejs';
 import { initWebSocket } from './store/info.js';
+import Collaborate from './views/Collaborate.vue';
+
 
 onMounted(() => {
   initWebSocket();
@@ -39,7 +41,7 @@ onMounted(() => {
 <style>
 #app {
   height: 100vh;
-  background-color: #0d0d0d;
+  background-color: #ffffff;
   overflow: hidden;
 }
 html {

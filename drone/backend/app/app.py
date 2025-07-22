@@ -60,11 +60,15 @@ app.register_blueprint(server.bp, url_prefix='/api/server')
 
 pending_tasks = []  # 任务缓存池
 
+@app.route("/test1")
+def test1():
+    return "我是后端的信息"
+
 if __name__ == '__main__':
     import threading
     # 启动服务器的同时触发测试任务下发
     # threading.Thread(target=lambda: test_dispatch_task(socketio)).start()
 
 
-    socketio.run(app, host='0.0.0.0', port=8000, debug=True, use_reloader=False)
+    socketio.run(app, host='0.0.0.0', port=5000, debug=True, use_reloader=False)
 

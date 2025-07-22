@@ -1,3 +1,4 @@
+import { renderIf } from 'element-plus/es/utils/index.mjs';
 import { createRouter, createWebHistory } from 'vue-router';
 
 const routes = [
@@ -9,7 +10,35 @@ const routes = [
   { path: '/setting', name: 'Setting', component: () => import('../views/Setting.vue') },
   // { path: '/test', name: 'Testing', component: () => import('../views/Test.vue') },
   { path: '/test', name: 'Testing', component: () => import('../components/video.vue') },
-  {path: '/management', name: 'Management', component: () => import('../views/management.vue') },
+  { path: '/management', name: 'Management', component: () => import('../views/management.vue') },
+  {
+    path: '/collaborate',
+    name: 'Collaborate',
+    component: () => import('../views/Collaborate.vue'),
+    redirect: '/trace',
+    children: [
+      {
+        path: '/trace',
+        name: 'CollaborateTrace',
+        component: () => import('../views/Colla_trace.vue')
+      },
+      {
+        path: '/slam',
+        name: 'CollaborateSlam',
+        component: () => import('../views/Colla_slam.vue')
+      },
+      {
+        path: '/identify',
+        name: 'CollaborateIdentify',
+        component: () => import('../views/Colla_identify.vue')
+      },
+      {
+        path: '/explore',
+        name: 'CollaborateExplore',
+        component: () => import('../views/Colla_explore.vue')
+      },
+    ]
+  },
 ];
 
 const router = createRouter({
