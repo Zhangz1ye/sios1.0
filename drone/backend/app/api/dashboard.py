@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 # from flask_jwt_extended import jwt_required
-from models.all import Cluster, Device, Task, Region, RegionTask
+from models.all import Cluster, Device, Task, Region, RegionTask, RealtimeInfo
 from extensions import db
 from flask_cors import CORS
 bp = Blueprint('dashboard', __name__)
@@ -110,4 +110,36 @@ def get_task_list():
         return jsonify({
             "code": 1,
             "msg": f"获取任务列表失败: {str(e)}"
+        }), 500
+
+# 在dashboard.py中添加新的API端点
+@bp.route('/realtime_info/<int:device_id>', methods=['GET'])
+def get_realtime_info(device_id):
+    """获取指定设备的实时信息"""
+    try:
+        # 获取设备最新的实时信息
+        latest_info = RealtimeInfo.query.filter_by(DNo=device_id)\
+            .order_by(RealtimeInfo.RecordTime.desc()).first()
+        
+        if not latest_info:
+            return jsonify({
+                "code": 2,
+                "msg": "未找到设备实时信息"
+            }), 404
+        
+        return jsonify({
+            "code": 0,
+            "msg": "success",
+            "data": {
+                "CPU_used": latest_info.CPU_used,
+                "Mem_used": latest_info.Mem_used,
+                "Battery": latest_info.Battery,
+                "Bandwidth": latest_info.Bandwidth,
+                "RecordTime": latest_info.RecordTime.isoformat()
+            }
+        })
+    except Exception as e:
+        return jsonify({
+            "code": 1,
+            "msg": f"获取实时信息失败: {str(e)}"
         }), 500

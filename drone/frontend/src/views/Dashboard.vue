@@ -162,7 +162,7 @@
               <div class="section_main_left3 warning-info">
 
                 <div style="height:90px;">
-                  <el-progress type="dashboard" :percentage="80" status="success">
+                  <el-progress type="dashboard" :percentage="batteryPercentage" status="success">
                     <template #default="{ percentage }">
                       <span class="percentage-value">{{ percentage }}%</span>
                     </template>
@@ -241,6 +241,15 @@ export default {
       map: null,
       miniMap: null,
       markers: [],
+      //选择的设备
+      selectedDevice: null,
+      // 设备实时信息
+      deviceRealtimeInfo: {},
+      // 实时更新的折线图
+      realtimeInterval: null,
+      batteryPercentage: 0
+
+
     };
   },
   mounted() {
@@ -331,6 +340,13 @@ export default {
       // this.initEchart9();
 
     })
+
+    this.realtimeInterval = setInterval(() => {
+      if (this.selectedDevice) {
+        this.fetchRealtimeInfo(this.selectedDevice);
+      }
+    }, 1000);
+
   },
   beforeUnmount() {
     clearInterval(this.timer);
@@ -358,7 +374,7 @@ export default {
       window.removeEventListener('resize', this.echart6.resize);
       this.echart6.dispose();
     }
-
+    clearInterval(this.realtimeInterval);
   },
   methods: {
     updateTime() {
@@ -406,40 +422,41 @@ export default {
     fetchDeviceList() {
       axios.get('/api/dashboard/device_list') //这里是后端实际接口
         .then(response => {
-          console.log(response.headers['content-type'])
+          // console.log(response.headers['content-type'])
           if (response.headers['content-type'].includes('application/json')) {
 
-            if (response.data.code === 0) {  // 检查业务状态码
-              this.deviceList = response.data.data;
-              console.log("设备数据：", this.deviceList);
-              this.cars = this.deviceList.map(device => {
-                console.log("单个设备对象:", device);
-                console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
-                // 根据设备类型或状态映射图片
-                let imageUrl = '/src/assets/imgs/car1.png';
-
-
-                // 映射状态文本
-                let statusText;
-                switch (device.status) {
-                  case 0: statusText = '离线'; break;
-                  case 1: statusText = '运行中'; break;
-                  case 2: statusText = '故障'; break;
-                  default: statusText = '未知';
-                }
-
-                return {
-                  id: device.id,
-                  lat: device['x-coordinate'], // 假设API返回中有经纬度
-                  lng: device['y-coordinate'],
-                  status: statusText,
-                  imageUrl: imageUrl
-                };
-              });
-
-              // 在这里创建标记
-              this.createVehicleMarkers();
-              console.log("设备列表读取成功");
+                if (response.data.code === 0) {  // 检查业务状态码
+                    this.deviceList = response.data.data;
+                    // console.log("设备数据：", this.deviceList);
+                    this.cars = this.deviceList.map(device => {
+                      // console.log("单个设备对象:", device);
+                      // console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
+                      // 根据设备类型或状态映射图片
+                      let imageUrl = '/src/assets/imgs/car1.png';
+                     
+                      
+                      // 映射状态文本
+                      let statusText;
+                      switch(device.status) {
+                        case 0: statusText = '离线'; break;
+                        case 1: statusText = '运行中'; break;
+                        case 2: statusText = '故障'; break;
+                        default: statusText = '未知';
+                      }
+                      
+                      return {
+                        id: device.id,
+                        name:device.name,
+                        lat: device['x-coordinate'], // 假设API返回中有经纬度
+                        lng: device['y-coordinate'],
+                        status: statusText,
+                        imageUrl: imageUrl
+                      };
+                    });
+                    
+                    // 在这里创建标记
+                    this.createVehicleMarkers();
+                    console.log("设备列表读取成功");
 
 
             } else {
@@ -490,17 +507,27 @@ export default {
 
         const marker = L.marker([car.lat, car.lng], { icon }).addTo(this.map);
 
+
+
+
+        // 添加点击事件
+      marker.on('click', () => {
+        console.log("this in marker click:", this); // 添加这行
+        this.selectedDevice = car.id;
+        this.fetchRealtimeInfo(car.id);
+        
+        // 显示设备信息弹窗
         marker.bindPopup(`
           <div style="text-align: center;">
             <strong>${car.device_class || '设备'} ID：${car.id}</strong>
-            <br>设备类型：${car.status}<br>
+            <br>设备名称：${car.name}<br>
             <br>状态：${car.status}<br>
-
-            
+            <br>位置：[${car.lat.toFixed(6)}, ${car.lng.toFixed(6)}]
           </div>
-        `);
+        `).openPopup();
+      });
         this.markers.push(marker);
-        console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
+        // console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
       });
     },
 
@@ -533,6 +560,73 @@ export default {
           }
         });
     },
+
+    // 新增方法：获取设备实时信息
+    fetchRealtimeInfo(deviceId) {
+      axios.get(`/api/dashboard/realtime_info/${deviceId}`)
+        .then(response => {
+          if (response.headers['content-type'].includes('application/json')) {
+            if (response.data.code === 0) {
+              this.deviceRealtimeInfo = response.data.data;
+              this.updateCharts();
+              console.log("设备实时信息：", this.deviceRealtimeInfo);
+            } else {
+              console.error("业务逻辑错误：", response.data.msg);
+            }
+          } else {
+            console.error("非JSON响应：", response.data);
+          }
+        })
+        .catch(error => {
+          if (error.response) {
+            console.error(`HTTP错误 ${error.response.status}:`, error.response.data);
+          } else {
+            console.error("网络错误：", error.message);
+          }
+        });
+    },
+
+     // 更新所有图表
+  updateCharts() {
+  const info = this.deviceRealtimeInfo;
+  
+  // 1. 更新CPU图表
+  if (this.echart4 && info.CPU_used !== undefined) {
+    const option = this.echart4.getOption();
+    option.series[1].data[0].value = info.CPU_used;
+    option.title[0].text = info.CPU_used.toFixed(1) + '%';
+    this.echart4.setOption(option,true);
+  }
+  
+  // 2. 更新内存图表
+  if (this.echart5 && info.Mem_used !== undefined) {
+    const option = this.echart5.getOption();
+    const memUsed = info.Mem_used;
+    option.series[0].data[0].value = memUsed;
+    option.series[0].data[1].value = 100 - memUsed;
+    option.title[0].text = memUsed.toFixed(1) + '%';
+    this.echart5.setOption(option,true);
+  }
+  
+  // 3. 更新电量
+  if (info.Battery !== undefined) {
+    this.batteryPercentage = info.Battery;
+  }
+    
+    // 4. 更新带宽延迟图表
+    // if (this.delayChart && info.Bandwidth !== undefined) {
+    //   if (this.delayData.length >= 20) {
+    //     this.delayData.shift();
+    //     this.timeStamps.shift();
+    //   }
+      
+    //   this.delayData.push(info.Bandwidth);
+    //   this.timeStamps.push(new Date().toLocaleTimeString());
+    //   this.updateDelayChart();
+    // }
+},
+
+
     initEchart1() {
       this.echart1 = echarts.init(document.getElementById('echart1'));
       const option = {
@@ -818,7 +912,7 @@ export default {
 
           x: "center",
           bottom: 0,
-          text: 30,
+          text: '30%',
           subtext: '',
           textStyle: {
             fontWeight: 'normal',
