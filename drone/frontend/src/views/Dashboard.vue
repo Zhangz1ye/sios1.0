@@ -432,7 +432,7 @@ export default {
                       // console.log("单个设备对象:", device);
                       // console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
                       // 根据设备类型或状态映射图片
-                      let imageUrl = '/src/assets/imgs/car1.png';
+                      let imageUrl = '/img/car1.png'; // 默认图片
                      
                       
                       // 映射状态文本

@@ -34,7 +34,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',  // 你的后端地址
+        target: 'http://127.0.0.1:8000',  // 你的后端地址
         changeOrigin: true,
         // 去掉请求路径中的 /api 前缀
         // rewrite: (path) => path.replace(/^\/api/, ''),  

@@ -3,10 +3,10 @@ const env = import.meta.env.MODE || 'development';
 
 const config = {
   development: {
-    apiBaseUrl: 'http://localhost:8000/api'
+    apiBaseUrl: 'http://127.0.0.1:8000/api'
   },
   production: {
-    apiBaseUrl: 'https://your-production-api.com/api'
+    apiBaseUrl: 'http://127.0.0.1:8000/api'
   }
 };
 
