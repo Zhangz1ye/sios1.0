@@ -6,6 +6,7 @@ from flask_cors import CORS
 from extensions import db
 from api import dashboard, task, mapping, object_detect, swarm, setting
 from services import server
+from services import server_new
 from services.server import socketio_events
 from services.video_stream import register_video_events, video_stream_thread
 
@@ -57,6 +58,7 @@ app.register_blueprint(object_detect.bp, url_prefix='/api/object')
 app.register_blueprint(swarm.bp, url_prefix='/api/swarm')
 app.register_blueprint(setting.bp, url_prefix='/api/setting')
 app.register_blueprint(server.bp, url_prefix='/api/server')
+app.register_blueprint(server_new.bp, url_prefix='/api/server_new')
 
 pending_tasks = []  # 任务缓存池
 

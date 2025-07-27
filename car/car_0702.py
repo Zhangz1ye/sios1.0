@@ -11,11 +11,11 @@ from flask import Flask
 
 # ============================ 小车节点逻辑 ============================
 def run_node(node_id, local_ip, server_url, sidenode_port):
-    is_sidenode = False
-    subnode_data = {}
+    is_sidenode = False # 标识当前节点是否为边缘节点
+    subnode_data = {}    # 存储子节点上报的数据
 
     # 主服务器客户端
-    sio = socketio.Client()
+    sio = socketio.Client()   #创建Socket.IO客户端实例
     
     @sio.event
     def connect():
@@ -27,7 +27,7 @@ def run_node(node_id, local_ip, server_url, sidenode_port):
 
     @sio.on("connect_to_sidenode")
     def connect_to_sidenode(data):
-        nonlocal is_sidenode
+        nonlocal is_sidenode   # 声明使用外层变量
 
         target_ip = data.get("address")
         print(f"[Node {node_id}] connect_to_sidenode -> {target_ip}")
@@ -35,6 +35,7 @@ def run_node(node_id, local_ip, server_url, sidenode_port):
         if target_ip == local_ip:
             print(f"[Node {node_id}] Acting as sidenode server on port {sidenode_port}")
             is_sidenode = True
+            # 启动边缘节点服务器线程
             threading.Thread(target=start_sidenode_server, args=(sidenode_port, subnode_data)).start()
         else:
             # 连接到边缘节点服务器
@@ -45,7 +46,9 @@ def run_node(node_id, local_ip, server_url, sidenode_port):
 
                 def report_loop():
                     while True:
+                        # 获取状态数据
                         data = get_status_payload(node_id, local_ip)
+                        # 向边缘节点上报
                         side_client.emit("report_status", data)
                         print(f"[Node {node_id}] Reported to sidenode")
                         time.sleep(3)
@@ -60,14 +63,19 @@ def run_node(node_id, local_ip, server_url, sidenode_port):
     def heartbeat_loop():
         while True:
             data = get_status_payload(node_id, local_ip)
+            # 如果是边缘节点
             if is_sidenode:
+                # 构建包含自身和子节点的完整数据
                 data = {
                     'id': node_id,
                     'timestamp': datetime.utcnow().isoformat() + 'Z',
                     'sidenode': True,
-                    'self_data': data['data'],
+                    # 自身数据
+                    'self_data': data['data'], 
+                    # 子节点数据
                     'sub_nodes': subnode_data
                 }
+            # 向主服务器发送心跳
             sio.emit("heartbeat", data)
             print(f"[Node {node_id}] Sent heartbeat")
             time.sleep(3)
@@ -120,11 +128,11 @@ def get_status_payload(node_id, ip):
         'data': {
             'status': 'online',
             'position': [random.uniform(0, 100), random.uniform(0, 100), 0],
-            'CPU_used_percent': psutil.cpu_percent(),
-            'mem_used_percent': round(psutil.virtual_memory().percent, 1),
+            'CPU_used_percent': random.randint(10, 90),
+            'mem_used_percent': round(0.2, 1),
             'bandwidth': random.randint(10000, 50000),
             'temperature': round(random.uniform(40, 60), 2),
-            'Disk_used': round(psutil.disk_usage('/').percent, 1)
+            'Disk_used': random.randint(10, 90),
         }
     }
 

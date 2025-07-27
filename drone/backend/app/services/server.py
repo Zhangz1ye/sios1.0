@@ -12,6 +12,7 @@ from models.all import RealtimeInfo
 from extensions import db
 from datetime import datetime, timedelta
 from models.all import RealtimeInfo
+from models.all import Device
 from sqlalchemy import func
 import uuid
 import random
@@ -52,13 +53,38 @@ def socketio_events(socketio):
 
     @socketio.on('heartbeat')
     def handle_heartbeat(data):
-        print(f"[HEARTBEAT] Received heartbeat from {data.id}")
-        if data.sidenode:
-            id = data.id
+        print(f"[HEARTBEAT] Received heartbeat from {data['id']}")
+
+        # 转换时间戳字符串为 datetime 对象
+        try:
+        # 去掉 'Z' 并解析 ISO 格式
+            timestamp_str = data['timestamp'].rstrip('Z')
+            record_time = datetime.fromisoformat(timestamp_str)
+        except (KeyError, ValueError) as e:
+            print(f"[ERROR] Invalid timestamp format: {data.get('timestamp')}")
+            return
+
+        def update_device_position(device_id, pos_x, pos_y):
+            """更新device表中设备的坐标"""
+            device = Device.query.get(device_id)
+            if device:
+                device.X_coordinate = pos_x
+                device.Y_coordinate = pos_y
+
+        
+        # 处理边缘节点心跳
+        if data.get('sidenode', False):
+            if 'pos_x' in data['self_data'] and 'pos_y' in data['self_data']:
+                update_device_position(
+                    data['id'],
+                    data['self_data']['pos_x'],
+                    data['self_data']['pos_y']
+                )
+            id = data['id']
             payload = data.get('self_data', {})
             new_status = RealtimeInfo(
                 DNo=id,
-                RecordTime=data.timestamp,
+                RecordTime=record_time,
                 pos_x=payload.get('pos_x'),
                 pos_y=payload.get('pos_y'),
                 CPU_used=payload.get('CPU_used'), 
@@ -68,13 +94,27 @@ def socketio_events(socketio):
                 Battery=payload.get('Battery'),
                 Temperature=payload.get('Temperature'),
             )
+
             db.session.add(new_status)
             #处理子节点
             for node in data.get('sub_nodes', []):
-                node_data = node.data
+                try:
+                    # 转换子节点时间戳
+                    node_timestamp_str = node['timestamp'].rstrip('Z')
+                    node_record_time = datetime.fromisoformat(node_timestamp_str)
+                except (KeyError, ValueError):
+                    continue
+        
+                node_data = node.get('data', {})
+                if 'pos_x' in node_data and 'pos_y' in node_data:
+                    update_device_position(
+                        node['id'],
+                        node_data['pos_x'],
+                        node_data['pos_y']
+                    )
                 new_status = RealtimeInfo(
-                    DNo=node.id,
-                    RecordTime=node.timestamp,
+                    DNo=node['id'],
+                    RecordTime=node_record_time,
                     pos_x=node_data.get('pos_x'),
                     pos_y=node_data.get('pos_y'),
                     CPU_used=node_data.get('CPU_used'), 
@@ -86,13 +126,19 @@ def socketio_events(socketio):
                 )
                 db.session.add(new_status)
             db.session.commit()
-            
+        # 处理普通节点心跳     
         else:
-            id = data.id
+            id = data['id']
             payload = data.get('data', {})
+            if 'pos_x' in payload and 'pos_y' in payload:
+                update_device_position(
+                    data['id'],
+                    payload['pos_x'],
+                    payload['pos_y']
+                )
             new_status = RealtimeInfo(
                 DNo=id,
-                RecordTime=data.timestamp,
+                RecordTime=record_time,
                 pos_x=payload.get('pos_x'),
                 pos_y=payload.get('pos_y'),
                 CPU_used=payload.get('CPU_used'), 
@@ -105,7 +151,7 @@ def socketio_events(socketio):
 
             db.session.add(new_status)
             db.session.commit()
-            print("✅ Device status stored to DB")
+            print("[Success] Device status stored to DB")
 
     #收到前端请求后，向前端传输设备实时数据
     @socketio.on('subscribe_device')
