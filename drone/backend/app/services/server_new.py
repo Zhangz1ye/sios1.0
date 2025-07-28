@@ -23,6 +23,36 @@ data_cache = {
         "errors": 0
     }
 }
+def convert_dm_to_dd(dm_str, is_latitude=False):
+    """
+    将度分格式(ddmm.mmmm)转换为十进制度格式(dd.dddddd)
+    
+    参数:
+    dm_str: 度分格式的字符串(如"2232.12345")
+    is_latitude: 是否是纬度(纬度使用2位度，经度使用3位度)
+    
+    返回:
+    float: 十进制度坐标
+    """
+    if dm_str == "N/A":
+        return None
+    
+    try:
+        # 纬度: 前2位是度，其余是分
+        # 经度: 前3位是度，其余是分
+        degree_digits = 2 if is_latitude else 3
+        
+        # 提取度和分部分
+        degrees = float(dm_str[:degree_digits])
+        minutes = float(dm_str[degree_digits:])
+        
+        # 转换公式: 十进制 = 度 + 分/60
+        return degrees + (minutes / 60.0)
+    except (ValueError, TypeError) as e:
+        # 转换失败时记录错误并返回None
+        print(f"坐标转换错误: {dm_str}, 错误: {str(e)}")
+        return None
+    
 
 def update_device_position(device_id, pos_x, pos_y):
     """更新device表中设备的坐标"""
@@ -66,20 +96,33 @@ def handle_upload():
         except (KeyError, ValueError) as e:
             return jsonify({"status": "error", "message": "Invalid timestamp format"}), 400
         
+
+        lat = payload.get('lat')
+        lon = payload.get('lon')
+
+        # 将度分格式转换为十进制度格式
+        pos_x = convert_dm_to_dd(lat, is_latitude=True)  # 纬度转换
+        pos_y = convert_dm_to_dd(lon, is_latitude=False)  # 经度转换
         # 更新设备位置
-        if 'pos_x' in payload and 'pos_y' in payload:
-            update_device_position(id, payload['pos_x'], payload['pos_y'])
+        if pos_x is not None and pos_y is not None:
+            update_device_position(id, pos_x, pos_y)
         
+        # 计算总带宽（下载 + 上传）  # <--- 这里是关键修改点
+        bandwidth_rx = float(payload.get('bandwidth_rx', 0.0))
+        bandwidth_tx = float(payload.get('bandwidth_tx', 0.0))
+        total_bandwidth = bandwidth_rx + bandwidth_tx
+
+
         # 创建新的状态记录
         new_status = RealtimeInfo(
             DNo=id,
             RecordTime=record_time,
-            pos_x=payload.get('lat'),
-            pos_y=payload.get('lon'),
+            pos_x=pos_x,
+            pos_y=pos_y,
             CPU_used=payload.get('cpu_usage'), 
             Mem_used=payload.get('mem_usage'),
             SD_used=payload.get('disk_usage'),
-            # Bandwidth=payload.get('Bandwidth'),
+            Bandwidth=total_bandwidth,
             Battery=payload.get('battery'),
             Temperature=payload.get('temperature'),
         )

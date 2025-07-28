@@ -1,282 +1,447 @@
 <template>
-  <div class="resource-monitoring-page">
-    <el-container>
-      <el-header class="page-header">
-        资源监测
-      </el-header>
+  <div class="container mx-auto px-4 py-6 relative z-10">
+    <div class="head">
+      <div class="left-zone">
+      </div>
+      <div class="center-zone">
+        <div class="title">无人集群协同管理系统</div>
+      </div>
+      <div class="right-zone">
+        <div class="time">{{ currentTime }}</div>
+      </div>
+    </div>
+    <div class="buttonzone">
+      <div class="left-zone">
+        <router-link to="/task"><button class="niceButton5"><span>任务分配</span></button></router-link>
+        <router-link to="/mapping"><button class="niceButton5"><span>地图构建</span></button></router-link>
+        <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
+      </div>
+      <div class="center-zone">
+      </div>
+      <div class="right-zone">
+        <router-link to="/swarm"><button class="niceButton5"><span>集群控制</span></button></router-link>
+        <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
+        <router-link to="/setting"><button class="niceButton5"><span>系统设置</span></button></router-link>
+      </div>
+    </div>
+    <div class="middle">
+    </div>
+    <div class="main">
+       <div class="left_area">
 
-      <el-main class="page-main">
-        <el-row :gutter="20">
-          <el-col :span="18">
-            <div class="display-area">
-              <div class="large-screen">
-                <div class="content-placeholder">
-                  <span v-if="activeDisplay.type === 'video'">
-                    <video :src="cameraFeeds[activeDisplay.source - 1].url" controls autoplay muted
-                      class="video-player"></video>
-                  </span>
-                  <span v-else-if="activeDisplay.type === 'acoustic'">
-                    正在显示：声波数据可视化
-                  </span>
-                  <span v-else-if="activeDisplay.type === 'thermal'">
-                    正在显示：热成像数据可视化
-                  </span>
-                </div>
-              </div>
-
-              <div class="small-screens-container">
-                <div v-for="cam in cameraFeeds" :key="cam.id" class="small-screen"
-                  :class="{ 'active': activeDisplay.type === 'video' && activeDisplay.source === cam.id }"
-                  @click="selectVideo(cam.id)">
-                  <video :src="cam.url" muted autoplay loop class="small-video"></video>
-                </div>
-              </div>
+       </div>
+       <div class="right_area">
+          <div class="large_screen">
+            <div class="image_container">
+              <img v-if="imageData" :src="imageData"  style="max-width:100%;max-height:100%;" />
+              <div v-else class="placeholder">等待接收图片数据...</div>
             </div>
-          </el-col>
-
-          <el-col :span="6">
-            <div class="data-cards-area">
-              <el-collapse v-model="activeCollapse" @change="handleCollapseChange" accordion>
-                <el-collapse-item title="声波数据" name="acoustic">
-                  <div class="card-content">这里是声波数据的具体内容或图表。</div>
-                </el-collapse-item>
-                <el-collapse-item title="热成像数据" name="thermal">
-                  <div class="card-content">这里是热成像数据的具体内容或图表。</div>
-                </el-collapse-item>
-              </el-collapse>
+          </div>
+          <div class="small_screens_container">
+            <div class="small-screen" v-for="(item, index) in smallScreens" :key="index">
+        
+              <img v-if="imageData" :src="imageData"  style="max-width:100%;max-height:100%;" />  
+              <div v-else class="placeholder">暂无图像</div>
+              <div class="screen-title">设备 {{ index + 1 }}</div>
             </div>
-          </el-col>
-        </el-row>
-      </el-main>
-    </el-container>
+          </div>
+       </div>
+    </div>
   </div>
 </template>
 
-<script setup>
+
+<script>
 import { ref, reactive } from 'vue';
 
-// 模拟摄像头数据
-const cameraFeeds = reactive([
-  { id: 1, name: '前向摄像头', url: '/videos/test1.mp4' },
-  { id: 2, name: '后向摄像头', url: '/videos/test2.mp4' },
-  { id: 3, name: '左侧摄像头', url: '/videos/test1.mp4' },
-  { id: 4, name: '右侧摄像头', url: '/videos/test2.mp4' },
-]);
 
-// 追踪当前大屏显示的内容 { type: 'video' | 'acoustic' | 'thermal', source: id | name }
-// 默认显示第一个摄像头
-const activeDisplay = ref({ type: 'video', source: 1 });
+export default {
+  data() {
+    return {
+      currentTime: '',
+      timer: null,
+      imageData: null, // 新增用于存储 base64 图像数据
+      smallScreens: Array(6).fill({ imageData: null })
+    };
+  },
+  mounted() {
+  
+    this.updateTime();
+    this.timer = setInterval(this.updateTime, 1000);
+    // 测试用：模拟3秒后接收图片
+    setTimeout(() => {
+      const testBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+if1MAAAAASUVORK5CYII="; // 1x1像素透明图片
+      this.receiveImage(testBase64);
+      this.smallScreens = this.smallScreens.map(() => ({
+        imageData: `data:image/jpeg;base64,${testBase64}`
+      }));
+    }, 3000);
+  },
+  beforeUnmount() {
+    clearInterval(this.timer);
+   
+  },
+  methods: {
+    updateTime() {
+      this.currentTime = this.formatTime(new Date());
+    },
+    formatTime(dt) {
+      const y = dt.getFullYear();
+      const mt = dt.getMonth() + 1;
+      const day = dt.getDate();
+      const h = dt.getHours();
+      const m = dt.getMinutes();
+      const s = dt.getSeconds();
+      return (
+        y + "/" +
+        this.appendZero(mt) + "/" +
+        this.appendZero(day) + " " +
+        this.appendZero(h) + ":" +
+        this.appendZero(m) + ":" +
+        this.appendZero(s)
+      );
+    },
+    appendZero(num) {
+      return num < 10 ? "0" + num : num;
+    },
+   
+    receiveImage(base64Data) {
+    this.imageData = `data:image/jpeg;base64,${base64Data}`;
+   }
+    
 
-// 追踪折叠面板的激活状态
-const activeCollapse = ref('');
+  
 
-// 点击小屏幕的事件处理
-const selectVideo = (cameraId) => {
-  activeDisplay.value = { type: 'video', source: cameraId };
-  // 当选择视频时，应关闭折叠面板
-  activeCollapse.value = '';
-};
-
-// 折叠面板变化的事件处理
-const handleCollapseChange = (activeName) => {
-  if (activeName) {
-    activeDisplay.value = { type: activeName, source: activeName };
-  } else {
-    // 如果用户关闭了所有折叠项，可以默认回到第一个视频
-    // 如果不希望它变回视频，可以注释掉下面这行
-    activeDisplay.value = { type: 'video', source: 1 };
-  }
-};
+  },
+}
 </script>
 
-<style>
-/* 全局样式，不带 scoped */
-:root {
-  --main-bg-color: #0a1929;
-  /* 深蓝背景 */
-  --panel-bg-color: #0f2340;
-  /* 面板背景 */
-  --border-color: #00aaff;
-  /* 边框和高亮颜色 */
-  --text-color: #c0c4cc;
-  /* 主要文字颜色 */
-  --primary-color: #409eff;
-  /* Element Plus 主色 */
-  --active-glow-color: rgba(0, 170, 255, 0.7);
-  /* 激活辉光 */
-}
-
-body,
-html {
-  margin: 0;
-  padding: 0;
-  background-color: var(--main-bg-color);
-  /* 将页面背景设为深蓝色 */
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  /* 防止出现不必要的滚动条 */
-}
-</style>
-
 <style scoped>
-/* 定义深蓝色主题的 CSS 变量 */
-:root {
-  --main-bg-color: #0a1929;
-  --panel-bg-color: #0f2340;
-  --border-color: #00aaff;
-  --text-color: #c0c4cc;
-  --primary-color: #409eff;
-  --active-glow-color: rgba(0, 170, 255, 0.7);
+a {
+  text-decoration: none;
+  color: #399bff;
 }
 
-.resource-monitoring-page {
-  background-color: var(--main-bg-color);
-  color: var(--text-color);
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-}
-
-.page-header {
-  display: flex;
-  justify-content: center;
+.niceButton5 {
   align-items: center;
-  font-size: 2rem;
-  font-weight: bold;
-  color: var(--border-color);
-  border-bottom: 2px solid var(--panel-bg-color);
-  height: 8vh;
-  letter-spacing: 4px;
+  appearance: none;
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+  border: 1px solid rgba(100, 200, 255, 0.5);
+  border-radius: 4px;
+  box-shadow:
+    0 0 8px rgba(0, 200, 255, 0.6),
+    0 4px 12px rgba(0, 100, 255, 0.3),
+    inset 0 0 10px rgba(0, 150, 255, 0.4);
+  box-sizing: border-box;
+  color: #FFF;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: "Orbitron", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  height: 20px;
+  justify-content: center;
+  line-height: 1;
+  list-style: none;
+  overflow: hidden;
+  padding: 0 16px;
+  margin-right: 4px;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+  transition: all 0.3s ease;
+  user-select: none;
+  white-space: nowrap;
 }
 
-.page-main {
-  height: 92vh;
-  padding: 20px;
+
+
+
+.niceButton6 {
+  align-items: center;
+  appearance: none;
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+  border: 1px solid rgba(100, 200, 255, 0.5);
+  border-radius: 4px;
+  box-shadow:
+    0 0 8px rgba(0, 200, 255, 0.6),
+    0 4px 12px rgba(0, 100, 255, 0.3),
+    inset 0 0 10px rgba(0, 150, 255, 0.4);
+  box-sizing: border-box;
+  color: #FFF;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: "Orbitron", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  height: 100px;
+  justify-content: center;
+  line-height: 1;
+  list-style: none;
+  overflow: hidden;
+  padding: 0 4px;
+  margin-right: 4px;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+  transition: all 0.3s ease;
+  user-select: none;
+  white-space: nowrap;
 }
 
-/* 左侧显示区域 */
-.display-area {
+.niceButton7 {
+  align-items: center;
+  appearance: none;
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+  border: 1px solid rgba(100, 200, 255, 0.5);
+  border-radius: 4px;
+  box-shadow:
+    0 0 8px rgba(0, 200, 255, 0.6),
+    0 4px 12px rgba(0, 100, 255, 0.3),
+    inset 0 0 10px rgba(0, 150, 255, 0.4);
+  box-sizing: border-box;
+  color: #FFF;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 15px;
+  font-weight: 500;
+  height: 15px;
+  justify-content: center;
+  line-height: 1;
+  list-style: none;
+  overflow: hidden;
+  padding: 0 60px;
+  margin-right: 4px;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+  transition: all 0.3s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.time {
+  line-height: .75rem;
+  color: rgba(255, 255, 255, .9);
+  font-size: 19px;
+  font-family: electronicFont;
+  padding-right: .1rem;
+  /* 右侧留白 */
+
+}
+
+.container {
   display: flex;
   flex-direction: column;
-  height: calc(92vh - 40px);
-  /* 减去 main 的 padding */
+  background-image: url('./img/bg2.png');
+  /* 替换为你的图片路径 */
+  background-size: 100% 100%;
+  /* 覆盖整个容器 */
+  background-position: center center;
+  /* 居中显示 */
+  background-repeat: no-repeat;
+  /* 不重复平铺 */
+  height: 100vh;
+  /* 占满整屏（如果需要） */
+
+}
+
+.head {
+  height: 7%;
+  /* 占容器高度的 10%，你可以根据需求调，比如 8%、12% */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 半透明背景，如果想要 */
+  /* background: rgba(30, 171, 222, 0.8);  */
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  padding: 0 20px;
+  /* 给左右留点空隙 */
+}
+
+.left-zone {
+  flex: 0 0 25%;
+  /* 固定宽度 25%，可根据需要修改 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 右区域内容居中 */
+}
+
+.right-zone {
+  flex: 0 0 25%;
+  /* 固定宽度 25%，可根据需要修改 */
+  display: flex;
+  justify-content: center;
+  /* 右区域内容居中 */
+  align-items: center;
+}
+
+.center-zone {
+  flex: 1;
+  /* 自动填充剩余空间 */
+  display: flex;
+  justify-content: center;
+  /* 内部居中 */
+  align-items: center;
+}
+
+
+.title {
+  font-size: 36px;
+  font-weight: bold;
+}
+
+.buttonzone {
+  height: 1%;
+  /* 占容器高度的 10%，你可以根据需求调，比如 8%、12% */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 半透明背景，如果想要 */
+  background: rgba(47, 11, 147, 0.5);
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.middle {
+  height: 2%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 半透明背景，如果想要 */
+  background: rgba(219, 10, 10, 0.5);
+  
+  font-weight: bold;
+}
+/* 新增main区域 */
+.main {
+  flex: 1; 
+  /* 占据剩余所有空间 */
+  /* 你可以换成想要的背景 */
+  background: rgba(255, 255, 255, 0.1); 
+  display: flex;
+  flex-direction: row; /* 确保子元素横向排列 */
+  justify-content: space-between; /* 两端对齐 */
+  gap: 2%; /* 在左右区域之间添加间距 */
+  padding-top: 10px;
+  padding-bottom:10px;
+  padding-left: 20px;
+  padding-right:20px;
+  /* overflow-y: auto; */
+  /* 内容多时允许滚动 */
+}
+
+.left_area{
+  
+  width: 17%;
+  /* 左侧区域宽度 */
+  height: 100%;
+  /* 占满父容器高度 */
+  background-color: rgba(255, 0, 0, 0.155);
+  /* 半透明背景 */
+  padding: 10px;
+  /* 内边距 */
+}
+
+.right_area{
+  display: flex;
+  flex-direction: column; /* 确保子元素纵向排列 */
+  justify-content: space-between; /* 两端对齐 */
+  width: 81%;
+  /* 右侧区域宽度 */
+  height: 100%;
+  /* 占满父容器高度 */
+  /* background-color: rgba(0, 255, 0, 0.184); */
+  /* 半透明背景 */
+  padding: 8px;
+  /* 内边距 */
 }
 
 /* 大屏幕样式 */
-.large-screen {
-  flex-grow: 1;
-  background-color: #000;
-  border: 2px solid var(--border-color);
-  border-radius: 8px;
-  margin-bottom: 20px;
+.large_screen {
+  width:100%;
+  height: 80%;
+  /* background-color: rgba(19, 3, 250, 0.578); */
+  border: 1px solid rgba(28, 3, 255, 0.645);
+  box-shadow: 0 0 15px rgba(1, 17, 240, 0.973);
+}
+
+
+
+.image_container {
+  width: 100%;
+  height: 100%;
+  /* background-color: rgba(250, 3, 246, 0.426); */
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 1.5rem;
-  box-shadow: 0 0 20px var(--active-glow-color);
-  transition: all 0.3s ease;
+  overflow: hidden;
 }
 
-.content-placeholder {
-  color: #e5e9f0;
-  text-shadow: 0 0 10px var(--primary-color);
+.placeholder {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.2rem;
+  font-style: italic;
 }
 
 /* 小屏幕容器 */
-.small-screens-container {
+.small_screens_container {
   display: flex;
   justify-content: space-between;
+  flex-wrap: nowrap; /* 禁止换行 */
+  overflow-y: hidden; /* 新增：隐藏纵向滚动条 */
+  overflow-x: auto;  /* 横向滚动 */
   gap: 20px;
-  height: 20%;
+  height: 15%;
   /* 或者一个固定的高度, e.g., 150px */
+  /* background-color: rgba(40, 250, 3, 0.493); */
+  padding-bottom:10px;
+  align-items: center; /* 新增：垂直居中内容 */
 }
 
 /* 小屏幕样式 */
 .small-screen {
-  flex: 1;
-  background-color: var(--panel-bg-color);
-  border: 2px solid #3a5b82;
-  border-radius: 6px;
-  cursor: pointer;
+  flex: 0 0 auto;   /* 禁止伸缩 */
+  width: 220px;      /* 固定宽度 */
+  height: 100%;      /* 占满父容器高度 */
   display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.3s ease;
+  flex-direction: column;
+  border: 1px solid rgba(100, 200, 255, 0.5);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 8px rgba(0, 200, 255, 0.6);
+  background: rgba(16, 136, 231, 0.2);
 }
 
-.small-screen:hover {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 10px rgba(64, 158, 255, 0.5);
+/* 小屏幕标题 */
+.screen-title {
+  text-align: center;
+  padding: 3px 0;
+  font-size: 12px;
+  color: white;
+  background: rgba(1, 19, 92, 0.6);
 }
 
-/* 激活的小屏幕样式 */
-.small-screen.active {
-  border-color: var(--border-color);
-  color: var(--border-color);
-  box-shadow: 0 0 15px var(--active-glow-color);
-  transform: scale(1.05);
+/* 滚动条样式 */
+.small_screens_container::-webkit-scrollbar {
+  height: 8px;
 }
 
-/* 右侧数据卡片区域 */
-.data-cards-area {
-  height: calc(92vh - 40px);
-}
-
-/* 重写 Element Plus Collapse 组件的样式以匹配主题 */
-.data-cards-area .el-collapse {
-  border: none;
-  background-color: transparent;
-}
-
-.data-cards-area :deep(.el-collapse-item__header) {
-  background-color: var(--panel-bg-color);
-  color: var(--text-color);
-  font-size: 1rem;
-  border: 1px solid #3a5b82;
-  border-bottom: none;
-}
-
-.data-cards-area :deep(.el-collapse-item__header.is-active) {
-  border-left: 4px solid var(--border-color);
-  color: var(--border-color);
-}
-
-
-.data-cards-area :deep(.el-collapse-item__wrap) {
-  background-color: transparent;
-  border: none;
-}
-
-.data-cards-area :deep(.el-collapse-item__content) {
-  padding: 15px;
-  color: var(--text-color);
-  background-color: rgba(15, 35, 64, 0.8);
-  border: 1px solid #3a5b82;
-  border-top: none;
-}
-
-.card-content {
-  font-size: 0.9rem;
-}
-
-.video-player {
-  width: auto;
-  height: 550px;
-  object-fit: cover;
-  /* 保持视频比例并填满容器 */
-  border-radius: 8px;
-}
-
-.small-video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.small_screens_container::-webkit-scrollbar-track {
+  background: rgba(0, 50, 100, 0.3);
   border-radius: 4px;
 }
 
-
-
-
+.small_screens_container::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+  border-radius: 4px;
+}
 
 </style>

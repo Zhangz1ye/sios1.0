@@ -1282,7 +1282,8 @@ export default {
 
     startUpdatingDelayChart() {
       setInterval(() => {
-        const newDelay = this.getMockDelay(); // 你可以换成真实接口返回值
+        const info = this.deviceRealtimeInfo;
+        const newDelay = info.Bandwidth; // 你可以换成真实接口返回值
         const now = new Date().toLocaleTimeString();
 
         this.signalDelay = newDelay;
@@ -1299,9 +1300,9 @@ export default {
       }, 1000);
     },
 
-    getMockDelay() {
-      return Math.floor(50 + Math.random() * 300); // 50~350ms 模拟
-    }
+    // getMockDelay() {
+    //   return Math.floor(50 + Math.random() * 300); 
+    // }
 
   },
 
