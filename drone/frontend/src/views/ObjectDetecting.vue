@@ -28,20 +28,30 @@
     </div>
     <div class="main">
        <div class="left_area">
-
+        <div class="button-group">
+          <button @click="switchDataType('video')" class="data-type-button" :class="{active: currentDataType === 'video'}">
+            <span>视频监控</span>
+          </button>
+          <button @click="switchDataType('thermal')" class="data-type-button" :class="{active: currentDataType === 'thermal'}">
+            <span>热成像</span>
+          </button>
+          <button @click="switchDataType('sonic')" class="data-type-button" :class="{active: currentDataType === 'sonic'}">
+            <span>声波</span>
+          </button>
+        </div>
        </div>
        <div class="right_area">
           <div class="large_screen">
             <div class="image_container">
-              <img v-if="imageData" :src="imageData"  style="max-width:100%;max-height:100%;" />
-              <div v-else class="placeholder">等待接收图片数据...</div>
+              <img v-if="largeScreenImage" :src="largeScreenImage"  style="width:100%;height:300px;" />
+              <div v-else class="placeholder">等待接收数据...</div>
             </div>
           </div>
           <div class="small_screens_container">
-            <div class="small-screen" v-for="(item, index) in smallScreens" :key="index">
+            <div class="small-screen" v-for="(item, index) in smallScreens" :key="index" @click="switchToBigScreen(index)">
         
-              <img v-if="imageData" :src="imageData"  style="max-width:100%;max-height:100%;" />  
-              <div v-else class="placeholder">暂无图像</div>
+              <img v-if="item.imageData" :src="item.imageData"  style="max-width:100%;max-height:100%;" />  
+              <div v-else class="placeholder">暂无数据</div>
               <div class="screen-title">设备 {{ index + 1 }}</div>
             </div>
           </div>
@@ -60,26 +70,31 @@ export default {
     return {
       currentTime: '',
       timer: null,
-      imageData: null, // 新增用于存储 base64 图像数据
-      smallScreens: Array(6).fill({ imageData: null })
+      pollInterval: null, // 图片轮询定时器
+      activeDeviceIndex: 0, // 当前激活的设备索引
+      currentDataType: 'video', // 当前显示的数据类型
+      largeScreenImage: null,   // 大屏幕显示的图片
+      smallScreens: Array(6).fill().map((_, i) => ({
+        deviceId: `${i + 1}`, // 为每个设备分配唯一ID
+        imageData: null,
+        type: 'video'
+      })),
+      // 不同类型的数据源
+      
     };
   },
   mounted() {
   
     this.updateTime();
     this.timer = setInterval(this.updateTime, 1000);
-    // 测试用：模拟3秒后接收图片
-    setTimeout(() => {
-      const testBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+if1MAAAAASUVORK5CYII="; // 1x1像素透明图片
-      this.receiveImage(testBase64);
-      this.smallScreens = this.smallScreens.map(() => ({
-        imageData: `data:image/jpeg;base64,${testBase64}`
-      }));
-    }, 3000);
+    // 启动图片轮询
+    this.startImagePolling();
+    // 初始加载第一台设备的图片
+    this.fetchDeviceImage(this.smallScreens[0].deviceId);
   },
   beforeUnmount() {
     clearInterval(this.timer);
-   
+    clearInterval(this.pollInterval);
   },
   methods: {
     updateTime() {
@@ -104,13 +119,71 @@ export default {
     appendZero(num) {
       return num < 10 ? "0" + num : num;
     },
-   
-    receiveImage(base64Data) {
-    this.imageData = `data:image/jpeg;base64,${base64Data}`;
-   }
-    
 
-  
+    // 启动图片轮询
+    startImagePolling() {
+      this.pollInterval = setInterval(() => {
+        // 轮询所有设备
+        this.smallScreens.forEach(device => {
+          this.fetchDeviceImage(device.deviceId);
+        });
+      }, 1000); // 每秒轮询一次
+    },
+
+
+    // 从后端获取设备图片
+    async fetchDeviceImage(deviceId) {
+      try {
+        // 调用后端API获取图片
+        
+        const response = await fetch(`/api/object/image_get?device_id=${deviceId}`);
+        // 检查HTTP响应状态
+        if (!response.ok) {
+          throw new Error(`HTTP错误! 状态: ${response.status}`);
+        }
+        // 检查内容类型是否为JSON
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          throw new Error('响应不是JSON格式');
+        }
+
+        const data = await response.json();
+        if (data.status === 'success' && data.image) {
+          // 找到设备索引
+          const deviceIndex = this.smallScreens.findIndex(d => d.deviceId === deviceId);
+          
+          if (deviceIndex !== -1) {
+            
+            // 更新小屏幕图片
+            this.smallScreens[deviceIndex].imageData = data.image;
+            
+            // 如果这是当前激活的设备，更新大屏幕
+            if (this.activeDeviceIndex === deviceIndex) {
+              this.largeScreenImage = data.image;
+            }
+          }
+        }
+      } catch (error) {
+        console.error('获取图片失败:', error);
+      }
+    },
+
+
+     // 切换数据类型（左侧按钮）
+    async switchDataType(type) {
+      this.currentDataType = type;
+      // 然后重新获取所有设备图片
+      this.smallScreens.forEach(device => {
+        this.fetchDeviceImage(device.deviceId);
+      });
+    },
+    // 点击小屏幕切换到大屏幕显示
+    switchToBigScreen(index) {
+      if (index >= 0 && index < this.smallScreens.length) {
+        this.activeDeviceIndex = index;
+        this.largeScreenImage = this.smallScreens[index].imageData;
+      }
+    }
 
   },
 }
@@ -304,7 +377,7 @@ a {
   align-items: center;
   justify-content: center;
   /* 半透明背景，如果想要 */
-  background: rgba(47, 11, 147, 0.5);
+  /* background: rgba(47, 11, 147, 0.5); */
   color: white;
   font-size: 28px;
   font-weight: bold;
@@ -316,7 +389,7 @@ a {
   align-items: center;
   justify-content: center;
   /* 半透明背景，如果想要 */
-  background: rgba(219, 10, 10, 0.5);
+  /* background: rgba(219, 10, 10, 0.5); */
   
   font-weight: bold;
 }
@@ -325,7 +398,7 @@ a {
   flex: 1; 
   /* 占据剩余所有空间 */
   /* 你可以换成想要的背景 */
-  background: rgba(255, 255, 255, 0.1); 
+  /* background: rgba(255, 255, 255, 0.1);  */
   display: flex;
   flex-direction: row; /* 确保子元素横向排列 */
   justify-content: space-between; /* 两端对齐 */
@@ -344,7 +417,7 @@ a {
   /* 左侧区域宽度 */
   height: 100%;
   /* 占满父容器高度 */
-  background-color: rgba(255, 0, 0, 0.155);
+  /* background-color: rgba(255, 0, 0, 0.155); */
   /* 半透明背景 */
   padding: 10px;
   /* 内边距 */
@@ -353,7 +426,7 @@ a {
 .right_area{
   display: flex;
   flex-direction: column; /* 确保子元素纵向排列 */
-  justify-content: space-between; /* 两端对齐 */
+  /* justify-content: space-between;  */
   width: 81%;
   /* 右侧区域宽度 */
   height: 100%;
@@ -380,9 +453,12 @@ a {
   height: 100%;
   /* background-color: rgba(250, 3, 246, 0.426); */
   display: flex;
-  justify-content: center;
-  align-items: center;
+  /* justify-content: center;
+  align-items: center; */
   overflow: hidden;
+
+  flex: 0 0 auto;   /* 禁止伸缩 */
+  flex-direction: column;
 }
 
 .placeholder {
@@ -399,9 +475,10 @@ a {
   overflow-y: hidden; /* 新增：隐藏纵向滚动条 */
   overflow-x: auto;  /* 横向滚动 */
   gap: 20px;
-  height: 15%;
+  height: 16%;
   /* 或者一个固定的高度, e.g., 150px */
   /* background-color: rgba(40, 250, 3, 0.493); */
+  padding-top:4.5px;
   padding-bottom:10px;
   align-items: center; /* 新增：垂直居中内容 */
 }
@@ -442,6 +519,58 @@ a {
 .small_screens_container::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
   border-radius: 4px;
+}
+
+/* 新增左侧按钮样式 */
+.left_area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 20px;
+}
+
+.button-group {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+}
+
+.data-type-button {
+  width: 100%;
+  padding: 12px 0;
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.6), rgba(1, 19, 92, 0.4));
+  border: 1px solid rgba(100, 200, 255, 0.3);
+  border-radius: 4px;
+  color: #FFF;
+  font-family: "Orbitron", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+}
+
+.data-type-button:hover {
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+  box-shadow: 0 0 10px rgba(0, 200, 255, 0.8);
+}
+
+.data-type-button.active {
+  background: linear-gradient(145deg, rgba(231, 136, 16, 0.8), rgba(92, 19, 1, 0.6));
+  box-shadow: 0 0 15px rgba(255, 150, 0, 0.8);
+}
+
+/* 小屏幕添加悬停效果 */
+.small-screen {
+  cursor: pointer;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.small-screen:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 0 15px rgba(0, 200, 255, 0.8);
 }
 
 </style>
