@@ -263,18 +263,18 @@ export default {
     //   attribution: 'Tiles © Esri'
     // }).addTo(this.map);
 
-    this.streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 22,
-      attribution: 'Tiles © Esri'
-    });
-
     this.satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 22,
       attribution: 'Tiles © Esri'
     });
 
+    this.streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 22,
+      attribution: 'Tiles © Esri'
+    });
+
     this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
-    this.streetLayer.addTo(this.map);
+    this.satelliteLayer.addTo(this.map);
 
 
     // 添加图层切换控件
@@ -284,7 +284,7 @@ export default {
     // 初始根据当前图层判断按钮文字
     div.innerHTML = this.map.hasLayer(this.streetLayer)
       ? '<span style="color:#fff;font-size:16px;">切换卫星地图</span>'
-      : '<span style="color:#fff;font-size:16px;">切换街道地图</span>';
+      : '<span style="color:#fff;font-size:16px;">切换平面地图</span>';
 
     div.style.backgroundColor = 'rgba(0,16,152,0.8)';
     div.style.width = '120px';
@@ -511,24 +511,31 @@ export default {
 
 
         // 添加点击事件
-      marker.on('click', () => {
-        console.log("this in marker click:", this); // 添加这行
-        this.selectedDevice = car.id;
-        this.fetchRealtimeInfo(car.id);
-        
-        // 显示设备信息弹窗
-        marker.bindPopup(`
-          <div style="text-align: center;">
-            <strong>${car.device_class || '设备'} ID：${car.id}</strong>
-            <br>设备名称：${car.name}<br>
-            <br>状态：${car.status}<br>
-            <br>位置：[${car.lat.toFixed(6)}, ${car.lng.toFixed(6)}]
-          </div>
-        `).openPopup();
-      });
-        this.markers.push(marker);
-        // console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
-      });
+        marker.on('click', () => {
+          console.log("this in marker click:", this); // 添加这行
+          
+          this.selectedDevice = car.id;
+          this.fetchRealtimeInfo(car.id);
+          
+         const popupContent = `
+                <div style="text-align: center;">
+                    <strong>${car.device_class || '设备'} ID：${car.id}</strong>
+                    <br>设备名称：${car.name}<br>
+                    <br>状态：${car.status}<br>  <!-- 直接使用转换后的状态 -->
+                    <br>位置：[${lat.toFixed(6)}, ${lng.toFixed(6)}]<br>
+                    <br>数据更新时间: ${this.currentTime}<br>
+                </div>
+            `;
+              // 创建新的弹出框并打开
+            L.popup()
+                .setLatLng([lat, lng])
+                .setContent(popupContent)
+                .openOn(this.map);
+
+            });
+            this.markers.push(marker);
+          // console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
+        });
     },
 
 
@@ -1632,6 +1639,13 @@ a {
 }
 
 #task-map {
+
+  /* 新增以下三行 */
+  transform: translate3d(0,0,0); /* 启用GPU加速 */
+  backface-visibility: hidden;
+  will-change: transform;
+
+
   height: 100%;
   width: 100%;
   filter: brightness(0.9) contrast(1.2);
@@ -1693,7 +1707,7 @@ a {
   margin: 5px 0;
   /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
-  background-image: url('/img/kuang10.png');
+  background-image: url('/img/kuang8.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;

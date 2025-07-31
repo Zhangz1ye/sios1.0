@@ -43,7 +43,7 @@
        <div class="right_area">
           <div class="large_screen">
             <div class="image_container">
-              <img v-if="largeScreenImage" :src="largeScreenImage"  style="width:100%;height:300px;" />
+              <img v-if="largeScreenImage" :src="largeScreenImage"  style="max-width:100%;max-height:100%;" />
               <div v-else class="placeholder">等待接收数据...</div>
             </div>
           </div>
@@ -153,13 +153,13 @@ export default {
           const deviceIndex = this.smallScreens.findIndex(d => d.deviceId === deviceId);
           
           if (deviceIndex !== -1) {
-            
+            const imageWithPrefix = `data:image/png;base64,${data.image}`;
             // 更新小屏幕图片
-            this.smallScreens[deviceIndex].imageData = data.image;
+            this.smallScreens[deviceIndex].imageData = imageWithPrefix;
             
             // 如果这是当前激活的设备，更新大屏幕
             if (this.activeDeviceIndex === deviceIndex) {
-              this.largeScreenImage = data.image;
+              this.largeScreenImage = imageWithPrefix;
             }
           }
         }
@@ -309,7 +309,7 @@ a {
 .container {
   display: flex;
   flex-direction: column;
-  background-image: url('./img/bg2.png');
+  background-image: url('/img/bg2.png');
   /* 替换为你的图片路径 */
   background-size: 100% 100%;
   /* 覆盖整个容器 */
@@ -407,7 +407,7 @@ a {
   padding-bottom:10px;
   padding-left: 20px;
   padding-right:20px;
-  /* overflow-y: auto; */
+  overflow-y: hidden;
   /* 内容多时允许滚动 */
 }
 
@@ -433,14 +433,17 @@ a {
   /* 占满父容器高度 */
   /* background-color: rgba(0, 255, 0, 0.184); */
   /* 半透明背景 */
-  padding: 8px;
+  padding: 2px;
   /* 内边距 */
+  box-sizing: border-box; /* 确保内边距包含在高度内 */
 }
 
 /* 大屏幕样式 */
 .large_screen {
+  flex: 1; /* 弹性填充剩余空间 */
+  min-height: 0; /* 关键：防止flex溢出 */
   width:100%;
-  height: 80%;
+  height: 75%;
   /* background-color: rgba(19, 3, 250, 0.578); */
   border: 1px solid rgba(28, 3, 255, 0.645);
   box-shadow: 0 0 15px rgba(1, 17, 240, 0.973);
@@ -479,7 +482,7 @@ a {
   /* 或者一个固定的高度, e.g., 150px */
   /* background-color: rgba(40, 250, 3, 0.493); */
   padding-top:4.5px;
-  padding-bottom:10px;
+  padding-bottom:4px;
   align-items: center; /* 新增：垂直居中内容 */
 }
 
