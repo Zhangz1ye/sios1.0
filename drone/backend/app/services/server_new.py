@@ -5,7 +5,7 @@
 from flask import Blueprint, request, jsonify
 from models.all import RealtimeInfo, Device
 from extensions import db
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 import threading
 import math
@@ -92,7 +92,9 @@ def handle_upload():
         # 转换时间戳
         try:
             timestamp_str = data['timestamp'].rstrip('Z')
-            record_time = datetime.fromisoformat(timestamp_str)
+            naive_time = datetime.fromisoformat(timestamp_str)
+            utc_time = naive_time.replace(tzinfo=timezone.utc)  # 标记为 UTC
+            record_time = utc_time.astimezone(timezone.utc).replace(tzinfo=None)  # 转 UTC 并移除时区信息
         except (KeyError, ValueError) as e:
             return jsonify({"status": "error", "message": "Invalid timestamp format"}), 400
         

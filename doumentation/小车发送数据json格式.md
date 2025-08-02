@@ -1,18 +1,6 @@
-#  小车发送数据json格式
+#  上传服务器后端时注意事项
+1  修改config.py文件用户名称，不是root，而是distributed_sys
+2  服务器的server_new.py文件中有生成日志代码，本地没有。如不修改server_mew文件情况下，可先下载保存该文件。
 
-````json
-{
-  "id": 123,   // 设备ID（整数）
-  "data": {
-    "pos_x": 12.34,       // 浮点数
-    "pos_y": 56.78,       // 浮点数
-    "CPU_used": 30.5,     // 浮点数
-    "Mem_used": 45.2,     // 浮点数
-    "SD_used": 25.0,      // 浮点数
-    "Bandwidth": 1024.0,  // 浮点数
-    "Battery": 85.0,      // 浮点数
-    "Temperature": 42.3   // 浮点数
-  }
-}
-````
+
 

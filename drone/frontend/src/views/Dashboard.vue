@@ -34,11 +34,12 @@
               监控视频
             </div>
             <div class="section_main">
-              <div class="video-grid">
-                <video src="/videos/test1.mp4" controls autoplay muted></video>
-                <video src="/videos/test2.mp4" controls autoplay muted></video>
-                <video src="/videos/test1.mp4" controls autoplay muted></video>
-                <video src="/videos/test2.mp4" controls autoplay muted></video>
+              <div class="device-screens-container">
+                <div class="small-screen" v-for="device in devices" :key="device.id">
+                  <img v-if="deviceImages[device.id]" :src="deviceImages[device.id]" alt="设备视频">
+                  <div v-else class="placeholder">等待接收数据...</div>
+                  <div class="screen-title">设备 {{ device.id }}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -247,10 +248,21 @@ export default {
       deviceRealtimeInfo: {},
       // 实时更新的折线图
       realtimeInterval: null,
-      batteryPercentage: 0
+      batteryPercentage: 0,
+      coordinateSystem: 'gcj02', // 记录当前使用的坐标系
 
+      deviceImages: {}, // 存储设备图片数据
+      imagePollInterval: null, // 图片轮询定时器
+      deviceMarkers: {}, // 设备ID到标记对象的映射
+      positionUpdateTimer: null // 位置更新定时器
 
     };
+  },
+  computed: {
+    // 过滤出前4台设备
+    devices() {
+      return this.deviceList.slice(0, 4);
+    }
   },
   mounted() {
     this.initDelayChart(); // ✅ 初始化 delay 折线图
@@ -263,17 +275,21 @@ export default {
     //   attribution: 'Tiles © Esri'
     // }).addTo(this.map);
 
-    this.satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 22,
-      attribution: 'Tiles © Esri'
+    this.satelliteLayer = L.tileLayer('https://webst01.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
+      maxZoom: 50,
+      attribution: ''
     });
 
-    this.streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 22,
-      attribution: 'Tiles © Esri'
+    this.streetLayer = L.tileLayer('https://wprd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+      maxZoom: 50
     });
 
-    this.map = L.map('task-map').setView([22.350745, 113.579847], 15);
+      // 初始化地图时使用GCJ-02坐标系
+    this.map = L.map('task-map', {
+      crs: L.CRS.EPSG3857, // 使用Web墨卡托投影
+      center: [22.350745, 113.579847],
+      zoom: 15
+    });
     this.satelliteLayer.addTo(this.map);
 
 
@@ -347,6 +363,13 @@ export default {
       }
     }, 1000);
 
+    this.startImagePolling();
+
+    this.positionUpdateTimer = setInterval(
+      () => this.updateAllDevicesPosition(), 
+      2000 // 每2秒更新一次位置
+    );
+
   },
   beforeUnmount() {
     clearInterval(this.timer);
@@ -375,6 +398,8 @@ export default {
       this.echart6.dispose();
     }
     clearInterval(this.realtimeInterval);
+    clearInterval(this.imagePollInterval);
+    clearInterval(this.positionUpdateTimer);
   },
   methods: {
     updateTime() {
@@ -475,7 +500,48 @@ export default {
           }
         });
     },
+        // 坐标转换函数（WGS84转GCJ02）
+    wgs84togcj02(lng, lat) {
+    const PI = Math.PI;
+    const a = 6378245.0;
+    const ee = 0.00669342162296594323;
+    
+    if ((lng < 72.004 || lng > 137.8347) || (lat < 0.8293 || lat > 55.8271)) {
+      return [lng, lat];
+    }
+    
+    let dlat = this.transformlat(lng - 105.0, lat - 35.0);
+    let dlng = this.transformlng(lng - 105.0, lat - 35.0);
+    
+    const radlat = lat / 180.0 * PI;
+    let magic = Math.sin(radlat);
+    magic = 1 - ee * magic * magic;
+    
+    const sqrtmagic = Math.sqrt(magic);
+    dlat = (dlat * 180.0) / ((a * (1 - ee)) / (magic * sqrtmagic) * PI);
+    dlng = (dlng * 180.0) / (a / sqrtmagic * Math.cos(radlat) * PI);
+    
+    return [lng + dlng, lat + dlat];
+    },
 
+    transformlat(lng, lat) {
+    const PI = Math.PI;
+    let ret = -100.0 + 2.0 * lng + 3.0 * lat + 0.2 * lat * lat + 0.1 * lng * lat + 0.2 * Math.sqrt(Math.abs(lng));
+    ret += (20.0 * Math.sin(6.0 * lng * PI) + 20.0 * Math.sin(2.0 * lng * PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(lat * PI) + 40.0 * Math.sin(lat / 3.0 * PI)) * 2.0 / 3.0;
+    ret += (160.0 * Math.sin(lat / 12.0 * PI) + 320 * Math.sin(lat * PI / 30.0)) * 2.0 / 3.0;
+    return ret;
+    },
+
+    transformlng(lng, lat) {
+    const PI = Math.PI;
+    let ret = 300.0 + lng + 2.0 * lat + 0.1 * lng * lng + 0.1 * lng * lat + 0.1 * Math.sqrt(Math.abs(lng));
+    ret += (20.0 * Math.sin(6.0 * lng * PI) + 20.0 * Math.sin(2.0 * lng * PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(lng * PI) + 40.0 * Math.sin(lng / 3.0 * PI)) * 2.0 / 3.0;
+    ret += (150.0 * Math.sin(lng / 12.0 * PI) + 300.0 * Math.sin(lng / 30.0 * PI)) * 2.0 / 3.0;
+    return ret;
+    },
+    
     // 添加创建标记的方法
     createVehicleMarkers() {
       // 确保地图实例存在
@@ -490,14 +556,13 @@ export default {
         const lat = parseFloat(car.lat);
         const lng = parseFloat(car.lng);
 
+        
         if (isNaN(lat) || isNaN(lng)) {
           console.warn(`设备 ${car.id} 坐标无效: ${car.lat}, ${car.lng}`);
           return;
         }
-
-
-
-
+        // 转换为GCJ-02坐标（高德地图坐标系）
+        const [gcjLng, gcjLat] = this.wgs84togcj02(lng, lat);
         const icon = L.icon({
           iconUrl: car.imageUrl,
           iconSize: [40, 40],
@@ -505,11 +570,7 @@ export default {
           popupAnchor: [0, -20]
         });
 
-        const marker = L.marker([car.lat, car.lng], { icon }).addTo(this.map);
-
-
-
-
+        const marker = L.marker([gcjLat, gcjLng], { icon }).addTo(this.map);
         // 添加点击事件
         marker.on('click', () => {
           console.log("this in marker click:", this); // 添加这行
@@ -522,13 +583,13 @@ export default {
                     <strong>${car.device_class || '设备'} ID：${car.id}</strong>
                     <br>设备名称：${car.name}<br>
                     <br>状态：${car.status}<br>  <!-- 直接使用转换后的状态 -->
-                    <br>位置：[${lat.toFixed(6)}, ${lng.toFixed(6)}]<br>
-                    <br>数据更新时间: ${this.currentTime}<br>
+                    <br>位置：[${gcjLat.toFixed(6)}, ${gcjLng.toFixed(6)}]<br>
+                    <br>数据更新时间: ${this.deviceRealtimeInfo.RecordTime}<br>
                 </div>
             `;
               // 创建新的弹出框并打开
             L.popup()
-                .setLatLng([lat, lng])
+                .setLatLng([gcjLat, gcjLng])
                 .setContent(popupContent)
                 .openOn(this.map);
 
@@ -594,44 +655,33 @@ export default {
     },
 
      // 更新所有图表
-  updateCharts() {
-  const info = this.deviceRealtimeInfo;
-  
-  // 1. 更新CPU图表
-  if (this.echart4 && info.CPU_used !== undefined) {
-    const option = this.echart4.getOption();
-    option.series[1].data[0].value = info.CPU_used;
-    option.title[0].text = info.CPU_used.toFixed(1) + '%';
-    this.echart4.setOption(option,true);
-  }
-  
-  // 2. 更新内存图表
-  if (this.echart5 && info.Mem_used !== undefined) {
-    const option = this.echart5.getOption();
-    const memUsed = info.Mem_used;
-    option.series[0].data[0].value = memUsed;
-    option.series[0].data[1].value = 100 - memUsed;
-    option.title[0].text = memUsed.toFixed(1) + '%';
-    this.echart5.setOption(option,true);
-  }
-  
-  // 3. 更新电量
-  if (info.Battery !== undefined) {
-    this.batteryPercentage = info.Battery;
-  }
-    
-    // 4. 更新带宽延迟图表
-    // if (this.delayChart && info.Bandwidth !== undefined) {
-    //   if (this.delayData.length >= 20) {
-    //     this.delayData.shift();
-    //     this.timeStamps.shift();
-    //   }
+      updateCharts() {
+      const info = this.deviceRealtimeInfo;
       
-    //   this.delayData.push(info.Bandwidth);
-    //   this.timeStamps.push(new Date().toLocaleTimeString());
-    //   this.updateDelayChart();
-    // }
-},
+      // 1. 更新CPU图表
+      if (this.echart4 && info.CPU_used !== undefined) {
+        const option = this.echart4.getOption();
+        option.series[1].data[0].value = info.CPU_used;
+        option.title[0].text = info.CPU_used.toFixed(1) + '%';
+        this.echart4.setOption(option,true);
+      }
+      
+      // 2. 更新内存图表
+      if (this.echart5 && info.Mem_used !== undefined) {
+        const option = this.echart5.getOption();
+        const memUsed = info.Mem_used;
+        option.series[0].data[0].value = memUsed;
+        option.series[0].data[1].value = 100 - memUsed;
+        option.title[0].text = memUsed.toFixed(1) + '%';
+        this.echart5.setOption(option,true);
+      }
+      
+      // 3. 更新电量
+      if (info.Battery !== undefined) {
+        this.batteryPercentage = info.Battery;
+      }
+    },
+
 
 
     initEchart1() {
@@ -1306,44 +1356,90 @@ export default {
         this.updateDelayChart();
       }, 1000);
     },
-
+      // 定期更新所有设备位置
+  async updateAllDevicesPosition() {
+    try {
+      const response = await axios.get('/api/dashboard/device_list');
+      if (response.data.code === 0) {
+        const devices = response.data.data;
+        devices.forEach(device => {
+          const marker = this.deviceMarkers[device.id];
+          if (marker) {
+            // 转换坐标（WGS84转GCJ02）
+            const [gcjLng, gcjLat] = this.wgs84togcj02(
+              parseFloat(device['y-coordinate']), 
+              parseFloat(device['x-coordinate'])
+            );
+            
+            // 更新标记位置
+            marker.setLatLng([gcjLat, gcjLng]);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('设备位置更新失败:', error);
+    }
+  },
     // getMockDelay() {
     //   return Math.floor(50 + Math.random() * 300); 
     // }
+    // 启动图片轮询
+    startImagePolling() {
+      this.imagePollInterval = setInterval(() => {
+        this.devices.forEach(device => {
+          this.fetchDeviceImage(device.id);
+        });
+      }, 1000);
+    },
+    // 获取监控图片
+    async fetchDeviceImage(deviceId) {
+      try {
+        const response = await axios.get(`/api/object/image_get?device_id=${deviceId}`);
+        if (response.data.status === 'success' && response.data.image) {
+          const imageData = `data:image/png;base64,${response.data.image}`;
+         // 使用对象展开语法创建新对象（触发响应式更新）
+            this.deviceImages = {
+              ...this.deviceImages,
+              [deviceId]: imageData
+            };
+          // console.log(`设备 ${deviceId} 图片更新成功`);      
+        }
+      } catch (error) {
+        console.error('获取设备图片失败:', error);
+      }
+    },
 
-  },
+    resizeEcharts() {
+      if (this.echart1) {
+        this.echart1.resize();
+      }
+      if (this.echart2) {
+        this.echart2.resize();
+      }
+      if (this.echart3) {
+        this.echart3.resize();
+      }
+      if (this.echart4) {
+        this.echart4.resize();
+      }
+      if (this.echart5) {
+        this.echart5.resize();
+      }
+      if (this.echart6) {
+        this.echart6.resize();
+      }
 
-  resizeEcharts() {
-    if (this.echart1) {
-      this.echart1.resize();
-    }
-    if (this.echart2) {
-      this.echart2.resize();
-    }
-    if (this.echart3) {
-      this.echart3.resize();
-    }
-    if (this.echart4) {
-      this.echart4.resize();
-    }
-    if (this.echart5) {
-      this.echart5.resize();
-    }
-    if (this.echart6) {
-      this.echart6.resize();
-    }
+      // if(this.echart8){
+      //   this.echart8.resize();
+      // }
+      // if(this.echart9){
+      //   this.echart9.resize();
+      // }
 
-    // if(this.echart8){
-    //   this.echart8.resize();
-    // }
-    // if(this.echart9){
-    //   this.echart9.resize();
-    // }
-
-  },
+    },
 
 
-
+  }
 };
 
 
@@ -2251,5 +2347,65 @@ a {
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
+}
+
+/* 添加小屏幕样式 */
+.device-screens-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 15px;
+  width: 100%;
+  height: 100%;
+  
+}
+/* 或者更精确的控制 */
+.device-screens-container .small-screen {
+  position: relative;
+}
+.small-screen {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(100, 200, 255, 0.5);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 8px rgba(0, 200, 255, 0.6);
+  background: rgba(16, 136, 231, 0.2);
+
+  flex: 0 0 auto;   /* 禁止伸缩 */
+  width: 100%;      /* 固定宽度 */
+  height: 100%;      /* 占满父容器高度 */
+  display: flex;
+}
+
+.small-screen img {
+  width: 100%;      /* 宽度100%填满容器 */
+  height: 100%;     /* 高度100%填满容器 */
+  object-fit: fill; /* 强制拉伸填充容器 */
+  object-position: center center; /* 内容居中 */
+}
+
+
+.screen-title {
+  text-align: center;
+  padding: 5px 0;
+  font-size: 14px;
+  color: white;
+  background: rgba(1, 19, 92, 0.6);
+}
+
+.placeholder {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* 调整视频网格高度 */
+.video-grid {
+  height: 100%;
 }
 </style>

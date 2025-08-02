@@ -73,7 +73,7 @@ def image_to_base64():
         with open(image_path, "rb") as image_file:
             encoded_bytes = base64.b64encode(image_file.read())
             base64_string = encoded_bytes.decode("utf-8")
-            return f"data:image/png;base64,{base64_string}"    
+            return base64_string  
     except Exception as e:
         current_app.logger.error(f"Image load failed: {str(e)}")
         return None
@@ -114,18 +114,18 @@ def get_image():
             return jsonify({"status": "error", "message": "Missing device_id"}), 400
         # 使用线程锁，安全读取
         with threading.Lock():
-            # return jsonify({
-            #     "status": "success",
-            #     "image": image_to_base64(),
-            #     "device_id": device_id
-            # }), 200
-            if device_id in camera_cache and camera_cache[device_id]:
-                return jsonify({
-                    "status": "success",
-                    "image": camera_cache[device_id],
-                    "device_id": device_id
-                }), 200
-            else:
-                return jsonify({"status": "error", "message": "No image data available"}), 404
+            return jsonify({
+                "status": "success",
+                "image": image_to_base64(),
+                "device_id": device_id
+            }), 200
+            # if device_id in camera_cache and camera_cache[device_id]:
+            #     return jsonify({
+            #         "status": "success",
+            #         "image": camera_cache[device_id],
+            #         "device_id": device_id
+            #     }), 200
+            # else:
+            #     return jsonify({"status": "error", "message": "No image data available"}), 404
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
