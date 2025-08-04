@@ -564,6 +564,8 @@ export default {
         // 转换为GCJ-02坐标（高德地图坐标系）
         const [gcjLng, gcjLat] = this.wgs84togcj02(lng, lat);
         const icon = L.icon({
+          className: 'smooth-marker', // 添加平滑过渡类
+          html: ``,
           iconUrl: car.imageUrl,
           iconSize: [40, 40],
           iconAnchor: [20, 20],
@@ -577,23 +579,26 @@ export default {
           
           this.selectedDevice = car.id;
           this.fetchRealtimeInfo(car.id);
+          // 获取标记的当前实时位置
+          const currentPos = marker.getLatLng();
           
          const popupContent = `
                 <div style="text-align: center;">
                     <strong>${car.device_class || '设备'} ID：${car.id}</strong>
                     <br>设备名称：${car.name}<br>
                     <br>状态：${car.status}<br>  <!-- 直接使用转换后的状态 -->
-                    <br>位置：[${gcjLat.toFixed(6)}, ${gcjLng.toFixed(6)}]<br>
-                    <br>数据更新时间: ${this.deviceRealtimeInfo.RecordTime}<br>
+                    <br>位置：[${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}]<br>
+                    <br>速度：${this.deviceRealtimeInfo.Speed}m/s<br>
                 </div>
             `;
               // 创建新的弹出框并打开
             L.popup()
-                .setLatLng([gcjLat, gcjLng])
+                .setLatLng(currentPos)
                 .setContent(popupContent)
                 .openOn(this.map);
 
             });
+            this.deviceMarkers[car.id] = marker;
             this.markers.push(marker);
           // console.log(`创建标记: 设备 ${car.id} 位置 [${lat}, ${lng}]`);
         });
@@ -1362,17 +1367,34 @@ export default {
       const response = await axios.get('/api/dashboard/device_list');
       if (response.data.code === 0) {
         const devices = response.data.data;
-        devices.forEach(device => {
-          const marker = this.deviceMarkers[device.id];
-          if (marker) {
-            // 转换坐标（WGS84转GCJ02）
-            const [gcjLng, gcjLat] = this.wgs84togcj02(
-              parseFloat(device['y-coordinate']), 
-              parseFloat(device['x-coordinate'])
-            );
+        devices.forEach(newDevice => {
+          // 查找对应设备
+          const deviceIndex = this.deviceList.findIndex(d => d.id === newDevice.id);
+          const index = this.cars.findIndex(car => car.id === newDevice.id);
+          if (deviceIndex !== -1) {
+            // 使用Vue.set确保响应式更新
+            this.deviceList[deviceIndex].status = newDevice.status;
+          }
+          if (index !== -1) {
+            // 更新设备位置
+            this.cars[index].lat = newDevice['x-coordinate'];
+            this.cars[index].lng = newDevice['y-coordinate'];
+          
+            const marker = this.deviceMarkers[newDevice.id];
+            if (marker) {
+              // 转换坐标（WGS84转GCJ02）
+              const [gcjLng, gcjLat] = this.wgs84togcj02(
+                parseFloat(newDevice['y-coordinate']), 
+                parseFloat(newDevice['x-coordinate'])
+              );
             
-            // 更新标记位置
-            marker.setLatLng([gcjLat, gcjLng]);
+              // 获取当前位置和新位置
+            const oldPos = marker.getLatLng();
+            const newPos = L.latLng(gcjLat, gcjLng);
+            
+            // 添加平滑移动效果
+            this.animateMarker(marker, oldPos, newPos, 1500); // 1.5秒动画
+            }
           }
         });
       }
@@ -1380,6 +1402,38 @@ export default {
       console.error('设备位置更新失败:', error);
     }
   },
+
+  // 平滑移动标记的动画函数
+animateMarker(marker, from, to, duration) {
+  const startTime = Date.now();
+  const animate = () => {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    
+    // 使用缓动函数使动画更自然
+    const easeProgress = this.easeOutCubic(progress);
+    
+    // 计算中间位置
+    const lat = from.lat + (to.lat - from.lat) * easeProgress;
+    const lng = from.lng + (to.lng - from.lng) * easeProgress;
+    
+    // 更新位置
+    marker.setLatLng([lat, lng]);
+    
+    // 继续动画直到完成
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    }
+  };
+  
+  // 启动动画
+  requestAnimationFrame(animate);
+},
+
+// 缓动函数（使移动先快后慢）
+easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+},
     // getMockDelay() {
     //   return Math.floor(50 + Math.random() * 300); 
     // }
@@ -2407,5 +2461,9 @@ a {
 /* 调整视频网格高度 */
 .video-grid {
   height: 100%;
+}
+
+::v-deep .smooth-marker {
+  transition: transform 1.5s ease-out;
 }
 </style>

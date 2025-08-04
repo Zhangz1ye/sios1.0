@@ -8,6 +8,7 @@ from api import dashboard, task, mapping, object_detect, swarm, setting
 from services import server
 from services import server_new
 from services.server import socketio_events
+from flask_migrate import Migrate
 from services.video_stream import register_video_events, video_stream_thread
 
 # from routes.dashboard import dashboard_bp
@@ -26,6 +27,7 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})  # 或者指定 origins=["htt
 
 static_img_path = os.path.join(app.root_path, 'static', 'img')
 db.init_app(app)
+migrate = Migrate(app, db)
 # 初始化数据库
 # with app.app_context():
 #     db.create_all()
@@ -70,7 +72,8 @@ if __name__ == '__main__':
     import threading
     # 启动服务器的同时触发测试任务下发
     # threading.Thread(target=lambda: test_dispatch_task(socketio)).start()
-
+    # 在所有初始化完成后启动状态检查器
+    status_thread = server_new.start_status_checker(app)
 
     socketio.run(app, host='0.0.0.0', port=8000, debug=True, use_reloader=False)
 

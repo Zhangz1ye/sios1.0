@@ -135,7 +135,8 @@ def get_realtime_info(device_id):
                 "Mem_used": latest_info.Mem_used,
                 "Battery": latest_info.Battery,
                 "Bandwidth": latest_info.Bandwidth,
-                "RecordTime": latest_info.RecordTime.isoformat()
+                "RecordTime": latest_info.RecordTime.isoformat(),
+                "Speed": latest_info.Speed,
             }
         })
     except Exception as e:

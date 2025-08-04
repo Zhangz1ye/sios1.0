@@ -10,8 +10,47 @@ from sqlalchemy import func
 import threading
 import math
 import random
+from datetime import datetime, timedelta, timezone , UTC
+import threading
+import time
+from flask import current_app
 
 bp = Blueprint('server_new', __name__)
+last_active = {}
+
+
+# -------------------------
+# 状态检查线程函数
+# -------------------------
+def status_checker(app):
+    """定期检查设备状态，超时设为离线"""
+    while True:
+        try:
+            now = datetime.now(UTC)
+            timeout = timedelta(seconds=30)  # 30秒无数据视为离线
+            
+            with app.app_context():
+                # 获取所有需要检查的设备
+                devices = Device.query.all()
+                for device in devices:
+                    # 从未活跃或超时的设备设为离线
+                    if device.DNo not in last_active or now - last_active[device.DNo] > timeout:
+                        device.status = 0
+                db.session.commit()
+            
+        except Exception as e:
+            print(f"Status checker error: {str(e)}")
+        
+        time.sleep(10)  # 每10秒检查一次
+
+#提供启动函数
+def start_status_checker(app):
+    """启动状态检查线程（在应用上下文中）"""
+    thread = threading.Thread(target=status_checker, args=(app,), daemon=True)
+    thread.start()
+    return thread
+    thread.start()
+    return thread
 
 # 存储接收数据的缓存
 data_cache = {
@@ -88,14 +127,55 @@ def handle_upload():
         # 处理普通节点数据
         id = data.get('id')
         payload = data.get('data', {})
-        
-        # 转换时间戳
+        # 更新设备状态为在线 (添加以下代码)
+        device = Device.query.get(id)
+        if not device:
+            # 创建新设备记录
+            device = Device(
+                DNo=id,
+                name=f"Device_{id}",  # 默认设备名称
+                status=1,  # 设为在线状态
+                # 其他字段使用默认值
+                X_coordinate=None,
+                Y_coordinate=None,
+                ipaddress="0.0.0.0",
+                img="default.png",
+                DCNo=1,   # 默认设备分类ID
+                ModelNo=1, # 默认型号ID
+                RNo=1,    # 默认角色ID
+                TeamNo=1  # 默认团队ID
+            )
+            db.session.add(device)
+            print(f"Registered new device: ID={id}")
+        device.status = 1  # 设为在线状态
+        last_active[id] = datetime.now(UTC)  # 更新最后活跃时间
+        db.session.commit()
+        # 处理时间戳（新格式）
         try:
-            timestamp_str = data['timestamp'].rstrip('Z')
-            naive_time = datetime.fromisoformat(timestamp_str)
-            utc_time = naive_time.replace(tzinfo=timezone.utc)  # 标记为 UTC
-            record_time = utc_time.astimezone(timezone.utc).replace(tzinfo=None)  # 转 UTC 并移除时区信息
+            timestamp_str = data['timestamp']
+            
+            # 检查并确保格式一致
+            if '.' in timestamp_str and timestamp_str.count('.') == 1:
+                # 解析为datetime对象（无时区）
+                naive_time = datetime.strptime(timestamp_str, "%Y-%m-%dT%H:%M:%S.%f")
+            else:
+                # 尝试其他可能的格式
+                naive_time = datetime.strptime(timestamp_str, "%Y-%m-%dT%H:%M:%S")
+            
+            # 标记为UTC时间
+            utc_time = naive_time.replace(tzinfo=timezone.utc)
+            
+            # 转换为北京时间（UTC+8）
+            beijing_tz = timezone(timedelta(hours=8))
+            beijing_time = utc_time.astimezone(beijing_tz)
+            
+            # 存储为北京时间（无时区）
+            record_time = beijing_time.replace(tzinfo=None)
+            
         except (KeyError, ValueError) as e:
+            # 添加详细错误日志
+            print(f"时间解析错误: {e}")
+            print(f"接收的时间字符串: {data['timestamp']}")
             return jsonify({"status": "error", "message": "Invalid timestamp format"}), 400
         
 
@@ -127,6 +207,7 @@ def handle_upload():
             Bandwidth=total_bandwidth,
             Battery=payload.get('battery'),
             Temperature=payload.get('temperature'),
+            Speed=payload.get('speed') 
         )
 
         db.session.add(new_status)

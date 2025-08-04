@@ -103,6 +103,7 @@ class Device(db.Model):
     RNo = Column(Integer, ForeignKey('role.RNo'))
     TeamNo = Column(Integer, ForeignKey('team.TeamNo'))
     CNo = Column(Integer, ForeignKey('cluster.CNo'), nullable=True)
+    last_active = db.Column(db.DateTime)
     
     # 关系：设备实时信息
     realtime_info = relationship("RealtimeInfo", backref="device", cascade="all, delete-orphan")
@@ -133,6 +134,7 @@ class RealtimeInfo(db.Model):
     Bandwidth = Column(Float)
     Battery = Column(Float)
     Temperature = Column(Float)
+    Speed = Column(Float)
 
 
 class Region(db.Model):
