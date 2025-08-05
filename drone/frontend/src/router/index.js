@@ -3,7 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 
 const routes = [
   { path: '/', name: 'Dashboard', component: () => import('../views/Dashboard.vue') },
-  { path: '/task', name: 'TaskAllocation', component: () => import('../views/TaskAllocation.vue') },
+  // { path: '/task', name: 'TaskAllocation', component: () => import('../views/TaskAllocation.vue') },
+  { path: '/task', name: 'Task', component: () => import('../views/TaskInfo.vue') },
   { path: '/mapping', name: 'Mapping', component: () => import('../views/Mapping.vue') },
   { path: '/object', name: 'ObjectDetecting', component: () => import('../views/ObjectDetecting.vue') },
   { path: '/swarm', name: 'SwarmControl', component: () => import('../views/SwarmControl.vue') },
@@ -11,6 +12,7 @@ const routes = [
   // { path: '/test', name: 'Testing', component: () => import('../views/Test.vue') },
   { path: '/test', name: 'Testing', component: () => import('../components/video.vue') },
   { path: '/management', name: 'Management', component: () => import('../views/management.vue') },
+  
   {
     path: '/collaborate',
     name: 'Collaborate',
