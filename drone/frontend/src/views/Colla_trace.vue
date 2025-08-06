@@ -122,6 +122,10 @@ const onReset = () => {
 .colla-trace-container {
   padding: 20px;
   background-color: #f9f9f9;
+    background-image: url('/img/bg3.jpg');
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
 .top-section {

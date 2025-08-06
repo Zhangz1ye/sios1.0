@@ -92,6 +92,10 @@ const exploredPercent = ref(47)
 .colla-slam-container {
   padding: 20px;
   overflow-y: auto;
+    background-image: url('/img/bg3.jpg');
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
   height: calc(100vh - 60px);
   /* 若 header 高度为 60px */
   box-sizing: border-box;
@@ -126,6 +130,7 @@ const exploredPercent = ref(47)
 .video-title {
   font-weight: bold;
   margin-bottom: 8px;
+  color: #87CEFA; /* 浅蓝色 */
 }
 
 .video-box {

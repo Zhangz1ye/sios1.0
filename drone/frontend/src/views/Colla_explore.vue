@@ -106,6 +106,10 @@ onMounted(() => {
 .colla-explore-container {
   padding: 20px;
   background: #f5f5f5;
+  background-image: url('/img/bg3.jpg');
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
   height: calc(100vh - 60px);
   overflow-y: auto;
   box-sizing: border-box;
@@ -196,4 +200,6 @@ onMounted(() => {
   gap: 15px;
   justify-content: center;
 }
+
+
 </style>
