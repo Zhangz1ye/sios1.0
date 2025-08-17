@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sender 模拟小车</title>
+</head>
+<body>
+  <h1>🚗 模拟小车视频推流</h1>
+  <video id="localVideo" autoplay playsinline></video>
+
+  <script>
+    const ws = new WebSocket("wss://uavcluster.cn/ws");
+    const DEVICE_ID = "11";
+    let pc;
+
+    ws.onopen = () => {
+      console.log("✅ 已连接信令服务器");
+      ws.send(JSON.stringify({
+        type: "register",
+        role: "sender",
+        deviceId: DEVICE_ID
+      }));
+      initWebRTC();
+    };
+
+    ws.onmessage = async (event) => {
+      const data = JSON.parse(event.data);
+      console.log("📩", data);
+
+      if (data.type === "offer") {
+        await pc.setRemoteDescription(new RTCSessionDescription(data));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        ws.send(JSON.stringify({
+          type: "answer",
+          target: "viewer",
+          deviceId: DEVICE_ID,
+          sdp: answer.sdp
+        }));
+      } else if (data.type === "ice-candidate" && data.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    };
+
+    async function initWebRTC() {
+      pc = new RTCPeerConnection();
+      pc.onicecandidate = ({ candidate }) => {
+        if (candidate) {
+          ws.send(JSON.stringify({
+            type: "ice-candidate",
+            target: "viewer",
+            deviceId: DEVICE_ID,
+            candidate
+          }));
+        }
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      document.getElementById("localVideo").srcObject = stream;
+      stream.getTracks().forEach(track => pc.addTrack(track, stream));
+    }
+  </script>
+</body>
+</html>

@@ -37,18 +37,18 @@
       <el-col :span="10">
         <div class="image-section">
           <div class="image-title">主机视角</div>
-          <div class="image-box" :class="{ 'no-image': !hostImage }">
-            <img v-if="hostImage" :src="hostImage" alt="主机视角" />
-            <span v-else class="no-data-text">没有数据传输</span>
+          <div class="image-box" :class="{ 'no-image': !hostStream }">
+            <video v-if="hostStream" ref="hostVideo" autoplay playsinline class="video-element"></video>
+            <span v-else class="no-data-text">没有视频传输</span>
             <div class="device-tag">设备 1</div>
           </div>
         </div>
 
         <div class="image-section">
           <div class="image-title">旁机视角</div>
-          <div class="image-box" :class="{ 'no-image': !subImage }">
-            <img v-if="subImage" :src="subImage" alt="旁机视角" />
-            <span v-else class="no-data-text">没有数据传输</span>
+          <div class="image-box" :class="{ 'no-image': !subStream }">
+            <video v-if="subStream" ref="subVideo" autoplay playsinline class="video-element"></video>
+            <span v-else class="no-data-text">没有视频传输</span>
             <div class="device-tag">设备 2</div>
           </div>
         </div>
@@ -58,16 +58,121 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+const hostVideo = ref(null)
+const subVideo = ref(null)
 
-// Base64 图片数据
-const hostImage = ref('')
-const subImage = ref('')
+// 视频流数据
+const hostStream = ref(null)
+const subStream = ref(null)
 
 // 数据
 const sensorDistance = ref(12.5)
 const commDistance = ref(30.0)
 const exploredPercent = ref(47)
+
+// WebSocket 信令服务器地址（你的 Node.js 信令服务器）
+const SIGNALING_SERVER_URL = 'wss://uavcluster.cn/ws/'
+
+// 公共 TURN 服务器配置
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' }, 
+  {
+    urls: [
+      'turn:uavcluster.cn:3478?transport=udp',
+      'turn:uavcluster.cn:3478?transport=tcp',
+      'turns:uavcluster.cn:5349'
+    ],
+    username: 'webrtc',
+    credential: '123456'
+  }
+];
+onMounted(() => {
+  console.log('🚀 前端启动，开始连接信令服务器:', SIGNALING_SERVER_URL)
+  const ws = new WebSocket(SIGNALING_SERVER_URL)
+  const pcHost = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+  const pcSub = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+
+  pcHost.addTransceiver('video', { direction: 'recvonly' })
+  pcSub.addTransceiver('video', { direction: 'recvonly' })
+
+  ws.onopen = async () => {
+    console.log('✅ WebSocket 已连接，发送订阅请求')
+    ws.send(JSON.stringify({ type: 'subscribe', role: 'viewer', deviceId: '11' }))
+    ws.send(JSON.stringify({ type: 'subscribe', role: 'viewer', deviceId: '12' }))
+
+      // 创建并发送 offer (给设备11)
+    const offerHost = await pcHost.createOffer()
+    await pcHost.setLocalDescription(offerHost)
+    console.log('📤 发送 offer 给设备11:', offerHost.sdp.slice(0, 60), '...')
+    ws.send(JSON.stringify({ type: 'offer', deviceId: '11', target: 'sender', offer: offerHost }))
+
+    // 创建并发送 offer (给设备12)
+    const offerSub = await pcSub.createOffer()
+    await pcSub.setLocalDescription(offerSub)
+    console.log('📤 发送 offer 给设备12:', offerSub.sdp.slice(0, 60), '...')
+    ws.send(JSON.stringify({ type: 'offer', deviceId: '12', target: 'sender', offer: offerSub }))
+  }
+
+
+
+
+
+  // 当收到远程流时绑定到对应 <video>
+  pcHost.ontrack = (event) => {
+    console.log('🎥 收到设备11的视频流')
+    hostStream.value = event.streams[0]
+    if (hostVideo.value) {
+      hostVideo.value.srcObject = hostStream.value
+    }
+  }
+  pcSub.ontrack = (event) => {
+    console.log('🎥 收到设备12的视频流')
+    subStream.value = event.streams[0]
+    if (subVideo.value) {
+      subVideo.value.srcObject = subStream.value
+    }
+  }
+
+  // 收到本地 ICE candidate 后发给对端
+  pcHost.onicecandidate = (event) => {
+    if (event.candidate) {
+      console.log('📤 发送 ICE candidate -> 设备11:', event.candidate.candidate)
+      ws.send(JSON.stringify({ type: 'ice-candidate',  deviceId: '11' , target: 'sender', candidate: event.candidate }))
+    }else {
+      console.log('✅ ICE candidate 收集完成 -> 设备11')
+    }
+  }
+  pcSub.onicecandidate = (event) => {
+    if (event.candidate) {
+      console.log('📤 发送 ICE candidate -> 设备12:', event.candidate.candidate)
+      ws.send(JSON.stringify({ type: 'ice-candidate', deviceId: '12' , target: 'sender', candidate: event.candidate }))
+    }else {
+      console.log('✅ ICE candidate 收集完成 -> 设备12')
+    }
+  }
+
+  ws.onmessage = async (msg) => {
+    const data = JSON.parse(msg.data)
+    console.log('📩 收到信令消息:', data)
+    if (data.type === 'answer') {
+      const pc = data.deviceId === '11' ? pcHost : pcSub
+      console.log('📥 收到 answer <- 设备', data.deviceId)
+      await pc.setRemoteDescription(new RTCSessionDescription(data.answer))
+    }
+
+    // 对方发来的 ICE candidate
+    if (data.type === 'ice-candidate') {
+      const pc = data.deviceId === '11' ? pcHost : pcSub
+      if (data.candidate) {
+        console.log('📥 收到 ICE candidate <- 设备', data.deviceId, data.candidate.candidate)
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate))
+      }
+    }
+  }
+})
+
+
 </script>
 
 <style scoped>
@@ -179,5 +284,10 @@ const exploredPercent = ref(47)
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.video-element {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>
