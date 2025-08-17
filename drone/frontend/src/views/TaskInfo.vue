@@ -50,13 +50,15 @@
                     <h2>任务列表 (正在执行)</h2>
                 </div>
 
-                <div class="task-items" v-if="taskListVisible">
-                    <div class="task-item" v-for="task in runningTasks" :key="task.id">
-                        <div class="task-name">{{ task.name }}</div>
-                        <div class="task-progress">
-                            <div class="progress-bar" :style="{ width: task.progress + '%' }"></div>
-                            <span class="progress-text">{{ task.progress }}%</span>
-                        </div>
+                <div class="task-item"
+                    v-for="task in runningTasks"
+                    :key="task.id"
+                    @click="handleTaskClick(task.id)"
+                    :class="{ active: selectedTaskId === task.id }">
+                    <div class="task-name">{{ task.name }}</div>
+                    <div class="task-progress">
+                        <div class="progress-bar" :style="{ width: task.progress + '%' }"></div>
+                        <span class="progress-text">{{ task.progress }}%</span>
                     </div>
                 </div>
             </aside>
@@ -470,7 +472,12 @@ export default {
                 targetDevice: null
             },
             assignmentLogs: [],
-            assignmentProgress: 0 // 用来在右侧显示分配进度（模拟）
+            assignmentProgress: 0, // 用来在右侧显示分配进度（模拟）
+            // data() 中新增的响应式字段（放在其它状态字段附近）
+            selectedTaskId: null,            // 左侧列表当前高亮的任务 ID
+            // taskDetailsVisible 已存在，此处无需重复添加（若原文件没有，请加入）
+            taskDetailsVisible: true        // 控制右侧任务详情是否显示（用于判断是否同步详情）
+
         };
     },
 
@@ -857,7 +864,31 @@ export default {
         deviceNameById(id) {
             const d = this.devices.find(x => x.id === id);
             return d ? d.name : '';
+        },
+
+                // 新增方法：处理左侧任务点击事件
+        handleTaskClick(taskId) {
+            const task = this.runningTasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            // 在左侧高亮所选任务
+            this.selectedTaskId = taskId;
+
+            // 仅当当前处于“任务详细视图”时（非迁移、非分配且详情面板可见）
+            // 才同步更新中间与右侧的 currentTask 详细显示
+            if (!this.isMigrating && !this.isAssigning && this.taskDetailsVisible) {
+                // 逐字段赋值以保持响应性、不替换整个对象
+                this.currentTask.name = task.name;
+                this.currentTask.progress = task.progress;
+                // 如果 task 对象包含 history 字段则使用，否则生成占位历史记录
+                this.currentTask.history = task.history ? [...task.history] : [
+                    `任务 "${task.name}" 已选中`,
+                    '暂无更多历史记录'
+                ];
+            }
         }
+
+
     }
 
 };
@@ -1728,4 +1759,11 @@ body {
         width: 90%;
     }
 }
+
+/* 左侧任务被选中时的高亮样式（新增） */
+.task-item.active {
+    background-color: rgba(74, 170, 234, 0.12);
+    border-left: 3px solid rgba(74,170,234,0.9);
+}
+
 </style>
