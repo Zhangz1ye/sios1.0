@@ -1,10 +1,28 @@
 <script setup>
+import { ref, onMounted } from 'vue'
+
+const currentTime = ref('')
+const updateTime = () => {
+    const now = new Date();
+    currentTime.value = now.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }).replace(',', '');
+}
+onMounted(() => {
+    updateTime()
+    setInterval(updateTime, 1000)
+})
 
 </script>
 
 <template>
   <div class="container mx-auto px-4 py-6 relative z-10">
-        <div class="head">
+    <div class="head">
       <div class="left-zone">
       </div>
       <div class="center-zone">
@@ -18,7 +36,7 @@
       <el-container>
         <!-- Header 区域 -->
         <!-- <el-header class="header"> -->
-          <!-- <div style="width:120px;display:inline-block;"></div>
+        <!-- <div style="width:120px;display:inline-block;"></div>
         <span class="title">无人车探索管理平台</span> -->
 
         <!-- </el-header> -->
@@ -138,11 +156,8 @@
 } */
 
 .title {
-  color: white;
-  font-size: 40px;
-  font-family: 楷体;
-  line-height: 60px;
-  font-weight: bolder;
+  font-size: 36px;
+  font-weight: bold;
 }
 
 .right_tool {
@@ -251,7 +266,4 @@ a {
   transition: all 0.3s ease;
   text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
 }
-
-
-
 </style>
