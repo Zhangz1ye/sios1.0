@@ -61,13 +61,28 @@ onMounted(() => {
                   <Promotion />
                 </el-icon> 协同目标识别
               </el-menu-item>
-              <el-menu-item index="/slam">
-                <el-icon>
-                  <Promotion />
-                </el-icon> 协同slam构建
-              </el-menu-item>
 
               <!-- 班级管理菜单 -->
+               <el-sub-menu index="slam-menu">
+                <template #title>
+                  <el-icon>
+                    <Promotion />
+                  </el-icon>
+                  协同slam构建
+                </template>
+                <el-menu-item index="/slam">
+                  <el-icon>
+                    <Promotion />
+                  </el-icon>
+                  森林火灾救援
+                </el-menu-item>
+                <el-menu-item index="/slam">
+                  <el-icon>
+                    <Promotion />
+                  </el-icon>
+                  地震救援
+                </el-menu-item>
+              </el-sub-menu>
               <el-sub-menu index="/manage">
                 <template #title>
                   <el-icon>
@@ -266,4 +281,27 @@ a {
   transition: all 0.3s ease;
   text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
 }
+
+.aside :deep(.el-sub-menu__title) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* 左对齐文字和图标 */
+  gap: 6px; /* 图标和文字间距 */
+  padding: 12px;
+  background: linear-gradient(145deg, rgba(16, 136, 231, 0.6), rgba(1, 19, 92, 0.4));
+  border: 1px solid rgba(100, 200, 255, 0.3);
+  border-radius: 4px;
+  color: #FFF;
+  font-family: "Orbitron", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+}
+
+.aside :deep(.el-sub-menu__icon-arrow) {
+  margin-left: auto; /* 让箭头自动靠右 */
+}
+
 </style>

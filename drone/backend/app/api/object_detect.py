@@ -6,8 +6,6 @@ import threading
 import base64
 from flask import current_app
 import os
-
-
 bp = Blueprint('object', __name__)
 CORS(bp, origins=["http://localhost:5173"])
 @bp.route('/detections', methods=['GET'])
