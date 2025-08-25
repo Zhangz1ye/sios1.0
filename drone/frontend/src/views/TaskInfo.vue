@@ -1,6 +1,5 @@
 <template>
     <div class="container">
-        <!-- 顶部导航 -->
         <div class="head">
             <div class="left-zone">
             </div>
@@ -14,9 +13,7 @@
         <div class="buttonzone">
             <div class="left-zone">
                 <router-link to="/"><button class="niceButton5"><span>主界面</span></button></router-link>  
-                <!-- 新增任务迁移按钮 -->
                 <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
-                <!-- 新的悬停下拉按钮 -->
                 <div class="action-dropdown"  ref="dropdownRef">
                     <button class="niceButton5 main-btn" @click.stop="toggleDropdown">
                         <span>分配/迁移</span>
@@ -44,7 +41,6 @@
             </div>
         </div>
         <div class="main-content">
-            <!-- 左侧任务列表 -->
             <aside class="task-list-panel">
                 <div class="panel-header">
                     <h2>任务列表 (正在执行)</h2>
@@ -54,7 +50,9 @@
                     v-for="task in runningTasks"
                     :key="task.id"
                     @click="handleTaskClick(task.id)"
-                    :class="{ active: selectedTaskId === task.id }">
+                    :class="{ active: selectedTaskId === task.id }"
+                    :style="{ borderLeftColor: task.color || '#4aaaea' }"
+                    >
                     <div class="task-name">{{ task.name }}</div>
                     <div class="task-progress">
                         <div class="progress-bar" :style="{ width: task.progress + '%' }"></div>
@@ -63,14 +61,12 @@
                 </div>
             </aside>
 
-            <!-- 中间主视图 -->
             <main class="main-view">
                 <div class="system-status">
-                    <h2>任务运行状态</h2>
+                    <h2 v-if="!isAssigning">任务运行状态</h2>
+                    <h2 v-if="isAssigning">任务分配</h2>
 
-                    <!-- 设备节点可视化区域：点击设备根据当前状态触发不同行为 -->
                     <div v-if="!isAssigning" class="devices-visualization" ref="visualizationContainer">
-                        <!-- 迁移动画连接线 -->
                         <div class="migration-line" v-if="isMigrating" :style="{
                             top: migrationLinePosition.top,
                             left: migrationLinePosition.left,
@@ -82,14 +78,17 @@
                         </div>
 
                         <div class="device-node" v-for="(device, index) in devices" :key="device.id"
-                            :style="{ top: device.position.top, left: device.position.left }"
+                            :style="{
+                                top: device.position.top,
+                                left: device.position.left,
+                                borderColor: device.assignedTaskColor || '#4aaaea',
+                                boxShadow: device.assignedTaskColor ? `0 0 15px ${device.assignedTaskColor}, inset 0 0 8px ${device.assignedTaskColor}50` : '0 0 15px rgba(74, 170, 234, 0.1)'
+                            }"
                             @click="isAssigning ? selectAssignDevice(device.id) : selectDevice(device.id)"
                             :class="{
                                 'selected': selectedDeviceId === device.id,
                                 'source-device': isMigrating && device.id === migrationDetails.sourceDevice,
                                 'target-device': isMigrating && device.id === migrationDetails.targetDevice,
-                                'assign-source': isAssigning && device.id === assignmentDetails.sourceDevice,
-                                'assign-target': isAssigning && device.id === assignmentDetails.targetDevice
                             }">
                             <div class="device-load">{{ device.load }}%</div>
                             <div class="device-name">{{ device.name }}</div>
@@ -101,7 +100,6 @@
                             </div>
                         </div>
 
-                        <!-- 中心节点 -->
                         <div class="central-node">
                             <div class="node-label">中央控制系统</div>
                             <div class="system-time">{{ systemTime }}</div>
@@ -109,11 +107,47 @@
                     </div>
 
 
-                    <div v-if="isAssigning" class="devices-visualization" ref="visualizationContainer">
-                        <!-- 中心节点 -->
+                    <div v-if="isAssigning" class="assign-form-container">
+                        <div class="form-section">
+                            <span class="label">任务类型</span>
+                            <div class="button-group">
+                                <button
+                                    v-for="type in taskTypes"
+                                    :key="type"
+                                    class="niceButton5 small"
+                                    :class="{ 'active-type': assignmentDetails.taskType === type }"
+                                    @click="assignmentDetails.taskType = type"
+                                >
+                                    <span>{{ type }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <span class="label">任务名称</span>
+                            <input type="text" v-model="assignmentDetails.taskName" placeholder="输入任务名称" class="task-name-input">
+                        </div>
+
+                        <div class="form-section">
+                            <span class="label">设备选择 (只显示未使用的设备)</span>
+                            <div class="devices-visualization-assign">
+                                <div class="device-node" v-for="device in availableDevicesForAssignment" :key="device.id"
+                                    :style="{ top: device.position.top, left: device.position.left }"
+                                    @click="selectAssignDevice(device.id)"
+                                    :class="{
+                                        'assign-selected': assignmentDetails.selectedDevices.includes(device.id)
+                                    }">
+                                    <div class="device-load">{{ device.load }}%</div>
+                                    <div class="device-name">{{ device.name }}</div>
+                                </div>
+                                <div class="central-node">
+                                    <div class="node-label">中央控制系统</div>
+                                    <div class="system-time">{{ systemTime }}</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- 中间下方区域：根据状态显示仪表盘、迁移日志或分配日志 -->
                     <div v-if="!isMigrating && !isAssigning" class="gauges-container">
                         <div class="gauge-item" v-for="gauge in gauges" :key="gauge.id">
                             <div class="gauge-title">{{ gauge.title }}</div>
@@ -132,7 +166,6 @@
                         </div>
                     </div>
 
-                    <!-- 迁移过程日志 -->
                     <div v-if="isMigrating" class="migration-logs">
                         <div class="panel-header">
                             <h2>任务迁移过程日志</h2>
@@ -146,7 +179,6 @@
                         </div>
                     </div>
 
-                    <!-- 分配过程日志（分配状态下显示） -->
                     <div v-if="isAssigning" class="migration-logs">
                         <div class="panel-header">
                             <h2>任务分配日志</h2>
@@ -162,9 +194,7 @@
                 </div>
             </main>
 
-            <!-- 右侧面板：根据状态显示任务详情、迁移详情或分配详情 -->
             <aside class="task-details-panel">
-                <!-- 默认任务详情（当非迁移且非分配） -->
                 <div v-if="!isMigrating && !isAssigning">
                     <div class="panel-header">
                         <h2>任务详情</h2>
@@ -191,7 +221,6 @@
                     </div>
                 </div>
 
-                <!-- 任务迁移详情 -->
                 <div v-if="isMigrating" class="migration-details">
                     <div class="panel-header">
                         <h2>任务迁移详情</h2>
@@ -203,11 +232,11 @@
                     <div class="migration-info">
                         <div class="migration-item">
                             <span class="label">源设备:</span>
-                            <span class="value">{{ migrationDetails.sourceDevice }}</span>
+                            <span class="value">{{ deviceNameById(migrationDetails.sourceDevice) }}</span>
                         </div>
                         <div class="migration-item">
                             <span class="label">目标设备:</span>
-                            <span class="value">{{ migrationDetails.targetDevice }}</span>
+                            <span class="value">{{ deviceNameById(migrationDetails.targetDevice) }}</span>
                         </div>
                         <div class="migration-item">
                             <span class="label">迁移原因:</span>
@@ -257,7 +286,6 @@
                     </div>
                 </div>
 
-                <!-- 任务分配详情（分配状态下显示） -->
                 <div v-if="isAssigning" class="migration-details">
                     <div class="panel-header">
                         <h2>任务分配详情</h2>
@@ -266,21 +294,28 @@
 
                     <div class="migration-info">
                         <div class="migration-item">
-                            <span class="label">当前任务:</span>
-                            <span class="value">{{ currentTask.name }}</span>
+                            <span class="label">任务类型:</span>
+                            <span class="value">{{ assignmentDetails.taskType || '未选择' }}</span>
                         </div>
                         <div class="migration-item">
-                            <span class="label">源设备:</span>
-                            <span class="value">{{ deviceNameById(assignmentDetails.sourceDevice) || '未选择' }}</span>
+                            <span class="label">任务名称:</span>
+                            <span class="value">{{ assignmentDetails.taskName || '未输入' }}</span>
                         </div>
                         <div class="migration-item">
-                            <span class="label">目标设备:</span>
-                            <span class="value">{{ deviceNameById(assignmentDetails.targetDevice) || '未选择' }}</span>
+                            <span class="label">已选设备:</span>
+                            <span class="value">
+                                <span v-if="assignmentDetails.selectedDevices.length === 0">未选择</span>
+                                <ul v-else style="list-style: none; padding: 0;">
+                                    <li v-for="deviceId in assignmentDetails.selectedDevices" :key="deviceId">
+                                        {{ deviceNameById(deviceId) }}
+                                    </li>
+                                </ul>
+                            </span>
                         </div>
 
                         <div class="migration-section">
                             <h3>分配说明:</h3>
-                            <p>请确认源设备与目标设备并点击确认完成分配操作。</p>
+                            <p>请确认所选设备并点击确认完成分配操作。</p>
                         </div>
 
                         <div class="migration-progress">
@@ -315,10 +350,25 @@ export default {
             // 任务列表相关
             taskListVisible: true,
             runningTasks: [
-                { id: 1, name: '分布式数据处理任务', progress: 68 },
-                { id: 2, name: '集群协同计算任务', progress: 45 },
-                { id: 3, name: '环境监测数据分析', progress: 73 }
+                // 示例任务，新增 deviceIds 和 color 属性
+                { id: 1, name: '分布式数据处理任务', progress: 68, deviceIds: [1, 3], color: '#FF5733' }, // 橙红色
+                { id: 2, name: '集群协同计算任务', progress: 45, deviceIds: [2], color: '#33FF57' }, // 亮绿色
+                { id: 3, name: '环境监测数据分析', progress: 73, deviceIds: [4, 5], color: '#3357FF' }  // 蓝色
             ],
+
+            // 预设任务颜色
+            taskColors: [
+                '#FF5733', // 橙红色
+                '#33FF57', // 亮绿色
+                '#3357FF', // 蓝色
+                '#FFBD33', // 金黄色
+                '#8D33FF', // 紫色
+                '#33FFBD', // 青色
+                '#FF338D', // 粉色
+                '#57FF33', // 浅绿色
+                '#338DFF'  // 天蓝色
+            ],
+            nextColorIndex: 0, // 下一个任务要使用的颜色索引
 
             // 当前选中的任务详情
             currentTask: {
@@ -346,7 +396,8 @@ export default {
                     memoryUsage: 65,
                     computingPower: 128,
                     bandwidth: 156,
-                    position: { top: '20%', left: '30%' }
+                    position: { top: '20%', left: '30%' },
+                    assignedTaskColor: null // 新增属性，用于存储当前执行任务的颜色
                 },
                 {
                     id: 2,
@@ -356,7 +407,8 @@ export default {
                     memoryUsage: 78,
                     computingPower: 142,
                     bandwidth: 132,
-                    position: { top: '30%', left: '60%' }
+                    position: { top: '30%', left: '60%' },
+                    assignedTaskColor: null
                 },
                 {
                     id: 3,
@@ -366,7 +418,8 @@ export default {
                     memoryUsage: 61,
                     computingPower: 118,
                     bandwidth: 145,
-                    position: { top: '60%', left: '25%' }
+                    position: { top: '60%', left: '25%' },
+                    assignedTaskColor: null
                 },
                 {
                     id: 4,
@@ -376,7 +429,8 @@ export default {
                     memoryUsage: 58,
                     computingPower: 105,
                     bandwidth: 128,
-                    position: { top: '55%', left: '65%' }
+                    position: { top: '55%', left: '65%' },
+                    assignedTaskColor: null
                 },
                 {
                     id: 5,
@@ -386,7 +440,8 @@ export default {
                     memoryUsage: 72,
                     computingPower: 98,
                     bandwidth: 110,
-                    position: { top: '5%', left: '45%' }
+                    position: { top: '5%', left: '45%' },
+                    assignedTaskColor: null
                 },
                 {
                     id: 6,
@@ -396,7 +451,8 @@ export default {
                     memoryUsage: 55,
                     computingPower: 86,
                     bandwidth: 95,
-                    position: { top: '70%', left: '40%' }
+                    position: { top: '70%', left: '40%' },
+                    assignedTaskColor: null
                 }
             ],
 
@@ -465,36 +521,31 @@ export default {
             // 下拉菜单控制
             showDropdown: false,
 
-            // 新增：任务分配状态
+            // 任务分配相关状态
             isAssigning: false,
             assignmentDetails: {
-                sourceDevice: null,
-                targetDevice: null
+                taskType: null,
+                taskName: '',
+                selectedDevices: [] // 用于存储选中的设备ID
             },
             assignmentLogs: [],
-            assignmentProgress: 0, // 用来在右侧显示分配进度（模拟）
-            // data() 中新增的响应式字段（放在其它状态字段附近）
-            selectedTaskId: null,            // 左侧列表当前高亮的任务 ID
-            // taskDetailsVisible 已存在，此处无需重复添加（若原文件没有，请加入）
-            taskDetailsVisible: true        // 控制右侧任务详情是否显示（用于判断是否同步详情）
-
+            assignmentProgress: 0,
+            taskTypes: ['图像识别', '数据分析', '协同计算', '环境监测'],
+            selectedTaskId: null,
+            // taskDetailsVisible: true // 已经定义在上面
         };
     },
 
     mounted() {
-        // 初始化时间
         this.updateCurrentTime();
         setInterval(() => this.updateCurrentTime(), 1000);
-
-        // 模拟数据更新
         setInterval(() => {
             if (!this.isMigrating) {
                 this.simulateDataUpdates();
             }
         }, 5000);
-
         document.addEventListener('click', this.handleOutsideClick);
-        
+        this.initializeDeviceColors(); // 在组件挂载后初始化设备颜色
     },
 
     beforeUnmount() {
@@ -503,12 +554,27 @@ export default {
 
     computed: {
         canConfirmAssignment() {
-            return !!(this.assignmentDetails.sourceDevice && this.assignmentDetails.targetDevice);
+            return !!(this.assignmentDetails.taskType && this.assignmentDetails.taskName && this.assignmentDetails.selectedDevices.length > 0);
+        },
+        usedDeviceIds() {
+            // 返回所有正在执行任务的设备ID列表
+            const ids = new Set();
+            this.runningTasks.forEach(task => {
+                if (task.deviceIds) {
+                    task.deviceIds.forEach(id => ids.add(id));
+                }
+            });
+            // 排除当前正在分配的设备，避免自身冲突
+            this.assignmentDetails.selectedDevices.forEach(id => ids.delete(id));
+            return Array.from(ids);
+        },
+        availableDevicesForAssignment() {
+            // 过滤出未被使用的设备
+            return this.devices.filter(device => !this.usedDeviceIds.includes(device.id));
         }
     },
 
     methods: {
-        // 更新当前时间
         updateCurrentTime() {
             const now = new Date();
             this.currentTime = now.toLocaleString('zh-CN', {
@@ -520,7 +586,6 @@ export default {
                 second: '2-digit'
             });
 
-            // 更新系统时间显示
             this.systemTime = now.toLocaleTimeString('zh-CN', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -528,79 +593,101 @@ export default {
             });
         },
 
-        // 切换任务列表显示/隐藏
+        initializeDeviceColors() {
+            // 根据 runningTasks 初始化设备的 assignedTaskColor
+            this.devices.forEach(device => {
+                device.assignedTaskColor = null; // 重置
+                for (const task of this.runningTasks) {
+                    if (task.deviceIds && task.deviceIds.includes(device.id)) {
+                        device.assignedTaskColor = task.color;
+                        break; // 假设一个设备只显示一个任务的颜色，如果多个任务，需要更复杂的逻辑
+                    }
+                }
+            });
+        },
+
+        // 新增的智能颜色分配方法
+        getTaskColor() {
+            // 1. 获取所有正在使用的颜色
+            const usedColors = new Set(this.runningTasks.map(task => task.color));
+
+            // 2. 找到第一个未使用的预设颜色
+            for (const color of this.taskColors) {
+                if (!usedColors.has(color)) {
+                    return color;
+                }
+            }
+
+            // 3. 如果所有预设颜色都已在使用，则回退到循环分配
+            console.warn('所有预设任务颜色都已在使用，将重复使用颜色。');
+            const color = this.taskColors[this.nextColorIndex % this.taskColors.length];
+            this.nextColorIndex++;
+            return color;
+        },
+
         toggleTaskList() {
             this.taskListVisible = !this.taskListVisible;
         },
 
-        // 切换任务详情显示/隐藏
         toggleTaskDetails() {
             this.taskDetailsVisible = !this.taskDetailsVisible;
         },
 
-        // 选择设备（查看详情）
         selectDevice(deviceId) {
             this.selectedDeviceId = this.selectedDeviceId === deviceId ? null : deviceId;
         },
 
-        // 选择设备（分配模式用）
         selectAssignDevice(deviceId) {
-            // 选择顺序：先源 -> 再目标；再次点击取消选择
-            if (!this.assignmentDetails.sourceDevice) {
-                this.assignmentDetails.sourceDevice = deviceId;
-                this.addAssignmentLog('info', `已选择源设备 ${this.deviceNameById(deviceId)} (${deviceId})`);
-            } else if (this.assignmentDetails.sourceDevice === deviceId) {
-                // 取消源选择
-                this.assignmentDetails.sourceDevice = null;
-                this.addAssignmentLog('info', `已取消选择源设备 ${this.deviceNameById(deviceId)} (${deviceId})`);
-            } else if (!this.assignmentDetails.targetDevice) {
-                this.assignmentDetails.targetDevice = deviceId;
-                this.addAssignmentLog('info', `已选择目标设备 ${this.deviceNameById(deviceId)} (${deviceId})`);
-            } else if (this.assignmentDetails.targetDevice === deviceId) {
-                // 取消目标选择
-                this.assignmentDetails.targetDevice = null;
-                this.addAssignmentLog('info', `已取消选择目标设备 ${this.deviceNameById(deviceId)} (${deviceId})`);
+            // 在可用设备列表中选择
+            if (!this.availableDevicesForAssignment.some(d => d.id === deviceId)) {
+                this.addAssignmentLog('warning', `设备 ${this.deviceNameById(deviceId)} 正在被使用，无法选择`);
+                return;
+            }
+
+            const index = this.assignmentDetails.selectedDevices.indexOf(deviceId);
+            if (index === -1) {
+                // 如果设备未被选中，则添加到数组
+                this.assignmentDetails.selectedDevices.push(deviceId);
+                this.addAssignmentLog('info', `设备 ${this.deviceNameById(deviceId)} (${deviceId}) 已被选中`);
             } else {
-                // 已有源和目标，点击其他设备时切换目标
-                this.assignmentDetails.targetDevice = deviceId;
-                this.addAssignmentLog('info', `目标设备切换为 ${this.deviceNameById(deviceId)} (${deviceId})`);
+                // 如果设备已被选中，则从数组中移除
+                this.assignmentDetails.selectedDevices.splice(index, 1);
+                this.addAssignmentLog('info', `设备 ${this.deviceNameById(deviceId)} (${deviceId}) 已取消选择`);
             }
         },
 
-        // 模拟数据更新（同原实现）
         simulateDataUpdates() {
-            // 随机更新设备负载
             this.devices.forEach(device => {
-                const change = Math.floor(Math.random() * 11) - 5; // -5 到 +5 之间的随机变化
-                let newLoad = device.load + change;
-                newLoad = Math.max(30, Math.min(95, newLoad)); // 限制在30-95之间
-                device.load = newLoad;
+                // 仅更新未执行任务的设备的负载，执行任务的设备负载由任务进度决定
+                const isDeviceBusy = this.runningTasks.some(task => task.deviceIds && task.deviceIds.includes(device.id));
+                if (!isDeviceBusy) {
+                    const change = Math.floor(Math.random() * 11) - 5;
+                    let newLoad = device.load + change;
+                    newLoad = Math.max(30, Math.min(95, newLoad));
+                    device.load = newLoad;
+                }
 
-                // 随机更新电量（缓慢减少）
                 if (Math.random() > 0.7) {
                     device.battery = Math.max(20, device.battery - 1);
                 }
             });
 
-            // 随机更新任务进度
             this.runningTasks.forEach(task => {
                 if (task.progress < 100 && Math.random() > 0.3) {
                     task.progress = Math.min(100, task.progress + Math.floor(Math.random() * 3) + 1);
                 }
             });
 
-            // 更新当前任务进度
             if (this.currentTask.progress < 100 && Math.random() > 0.3) {
                 this.currentTask.progress = Math.min(100, this.currentTask.progress + Math.floor(Math.random() * 3) + 1);
             }
 
-            // 更新仪表盘数据
             this.gauges.forEach(gauge => {
-                if (gauge.id === 1) { // 系统负载与平均设备负载关联
+                if (gauge.id === 1) {
                     const avgLoad = this.devices.reduce((sum, device) => sum + device.load, 0) / this.devices.length;
                     gauge.value = Math.round(avgLoad);
                 } else {
-                    const change = Math.floor(Math.random() * 7) - 3; // -3 到 +3 之间的随机变化
+                    const change = Math.floor(Math.random() * 7) - 3;
                     let newValue = gauge.value + change;
                     newValue = Math.max(gauge.min, Math.min(gauge.max, newValue));
                     gauge.value = newValue;
@@ -608,45 +695,34 @@ export default {
             });
         },
 
-        // 开始任务迁移（保持原逻辑）
         startTaskMigration() {
-            this.isAssigning = false; // 确保退出分配模式
+            this.isAssigning = false;
             this.isMigrating = true;
             this.migrationCompleted = false;
             this.dataMigrationProgress = 0;
             this.taskMigrationProgress = 0;
             this.migrationLogs = [];
-
-            // 添加初始日志
             this.addMigrationLog('info', '开始任务迁移流程');
-            this.addMigrationLog('info', `准备将任务从设备 ${this.migrationDetails.sourceDevice} 迁移到设备 ${this.migrationDetails.targetDevice}`);
-
-            // 确保DOM更新后再计算位置
+            this.addMigrationLog('info', `准备将任务从设备 ${this.deviceNameById(this.migrationDetails.sourceDevice)} 迁移到设备 ${this.deviceNameById(this.migrationDetails.targetDevice)}`);
             this.$nextTick(() => {
                 this.calculateMigrationLinePosition();
-
-                // 模拟迁移过程（保持不变）
                 setTimeout(() => {
                     this.addMigrationLog('info', '开始数据迁移准备工作');
-
-                    // 模拟数据迁移进度更新
                     const dataInterval = setInterval(() => {
                         this.dataMigrationProgress += Math.floor(Math.random() * 5) + 1;
-
                         if (this.dataMigrationProgress >= 50) {
                             this.addMigrationLog('info', '开始任务状态迁移');
                             clearInterval(dataInterval);
-
-                            // 模拟任务迁移进度更新
                             const taskInterval = setInterval(() => {
                                 this.taskMigrationProgress += Math.floor(Math.random() * 5) + 1;
-
                                 if (this.taskMigrationProgress >= 100) {
                                     this.taskMigrationProgress = 100;
                                     this.dataMigrationProgress = 100;
                                     this.addMigrationLog('success', '任务迁移完成，目标设备开始执行任务');
                                     this.migrationCompleted = true;
                                     clearInterval(taskInterval);
+                                    // 模拟任务迁移后设备颜色和任务绑定关系更新
+                                    this.updateDeviceTaskAssignment(this.migrationDetails.sourceDevice, this.migrationDetails.targetDevice);
                                 } else if (this.taskMigrationProgress >= 70) {
                                     this.addMigrationLog('info', '正在验证任务状态一致性');
                                 }
@@ -659,33 +735,35 @@ export default {
             });
         },
 
-        // 计算迁移连接线位置（保持原实现）
+        // 更新设备和任务的绑定关系（迁移后）
+        updateDeviceTaskAssignment(sourceDeviceId, targetDeviceId) {
+            const taskToMigrate = this.runningTasks.find(task => task.deviceIds && task.deviceIds.includes(sourceDeviceId));
+            if (taskToMigrate) {
+                // 从源设备移除任务，添加到目标设备
+                taskToMigrate.deviceIds = taskToMigrate.deviceIds.filter(id => id !== sourceDeviceId);
+                if (!taskToMigrate.deviceIds.includes(targetDeviceId)) {
+                    taskToMigrate.deviceIds.push(targetDeviceId);
+                }
+                this.initializeDeviceColors(); // 重新计算设备颜色
+            }
+        },
+
         calculateMigrationLinePosition() {
             const sourceEl = document.querySelector(`.device-node:nth-child(${this.migrationDetails.sourceDevice})`);
             const targetEl = document.querySelector(`.device-node:nth-child(${this.migrationDetails.targetDevice})`);
             const containerEl = this.$refs.visualizationContainer;
-
             if (sourceEl && targetEl && containerEl) {
-                // 获取容器的位置和尺寸
                 const containerRect = containerEl.getBoundingClientRect();
-
-                // 获取源设备和目标设备在容器中的位置
                 const sourceRect = sourceEl.getBoundingClientRect();
                 const targetRect = targetEl.getBoundingClientRect();
-
-                // 计算相对于容器的百分比位置（考虑设备自身尺寸的一半以获取中心点）
                 const sourceCenterX = ((sourceRect.left + sourceRect.width / 2 - containerRect.left) / containerRect.width) * 100;
                 const sourceCenterY = ((sourceRect.top + sourceRect.height / 2 - containerRect.top) / containerRect.height) * 100;
                 const targetCenterX = ((targetRect.left + targetRect.width / 2 - containerRect.left) / containerRect.width) * 100;
                 const targetCenterY = ((targetRect.top + targetRect.height / 2 - containerRect.top) / containerRect.height) * 100;
-
-                // 计算距离和角度
                 const dx = targetCenterX - sourceCenterX;
                 const dy = targetCenterY - sourceCenterY;
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-
-                // 设置线的位置和样式
                 this.migrationLinePosition = {
                     top: `${sourceCenterY}%`,
                     left: `${sourceCenterX}%`,
@@ -696,7 +774,6 @@ export default {
             }
         },
 
-        // 添加迁移日志（保持原实现）
         addMigrationLog(type, message) {
             const now = new Date();
             const timeStr = now.toLocaleTimeString('zh-CN', {
@@ -704,14 +781,11 @@ export default {
                 minute: '2-digit',
                 second: '2-digit'
             });
-
             this.migrationLogs.push({
                 time: timeStr,
                 message: message,
                 type: type
             });
-
-            // 自动滚动到底部
             this.$nextTick(() => {
                 const logsContainer = document.querySelector('.logs-container');
                 if (logsContainer) {
@@ -720,7 +794,6 @@ export default {
             });
         },
 
-        // 添加分配日志（新增）
         addAssignmentLog(type, message) {
             const now = new Date();
             const timeStr = now.toLocaleTimeString('zh-CN', {
@@ -728,14 +801,11 @@ export default {
                 minute: '2-digit',
                 second: '2-digit'
             });
-
             this.assignmentLogs.push({
                 time: timeStr,
                 message: message,
                 type: type
             });
-
-            // 自动滚动到底部
             this.$nextTick(() => {
                 const logsContainer = document.querySelector('.logs-container');
                 if (logsContainer) {
@@ -744,7 +814,6 @@ export default {
             });
         },
 
-        // 取消迁移（保持）
         cancelMigration() {
             this.addMigrationLog('warning', '任务迁移已取消');
             setTimeout(() => {
@@ -752,15 +821,11 @@ export default {
             }, 1000);
         },
 
-        // 完成迁移（保持）
         completeMigration() {
             this.isMigrating = false;
             this.addMigrationLog('success', '任务迁移流程已确认完成');
-
-            // 更新设备状态 - 源设备负载降低，目标设备负载增加
             const sourceDevice = this.devices.find(d => d.id === this.migrationDetails.sourceDevice);
             const targetDevice = this.devices.find(d => d.id === this.migrationDetails.targetDevice);
-
             if (sourceDevice) {
                 sourceDevice.load = Math.max(30, sourceDevice.load - 20);
             }
@@ -769,7 +834,6 @@ export default {
             }
         },
 
-        // 下拉控制
         toggleDropdown() {
             this.showDropdown = !this.showDropdown;
         },
@@ -784,113 +848,110 @@ export default {
             }
         },
 
-        // 根据按钮动作处理（迁移、分配、详细）
         handleClick(action) {
-            // 选了菜单项就先收起下拉
             this.closeDropdown();
-
             if (action === 'migrate') {
-                // 开始任务迁移：中心显示迁移日志，右侧显示迁移详情
                 this.startTaskMigration();
             } else if (action === 'assign') {
-                // 进入任务分配状态（UI 切换、日志初始化）
                 this.startAssignment();
             } else if (action === 'detail') {
-                // 回到常规视图（如需要）
                 this.isMigrating = false;
                 this.isAssigning = false;
-                // TODO: 在这里触发“任务详细”的逻辑（可能弹窗或切换面板）
+                this.initializeDeviceColors(); // 返回任务详细时刷新设备颜色
             }
         },
 
-        // 开始进入分配模式（新增）
         startAssignment() {
             this.isMigrating = false;
             this.isAssigning = true;
             this.assignmentDetails = {
-                sourceDevice: null,
-                targetDevice: null
+                taskType: null,
+                taskName: '',
+                selectedDevices: [] // 将这里改为新的数据模型
             };
             this.assignmentLogs = [];
             this.assignmentProgress = 0;
-            this.addAssignmentLog('info', '进入任务分配状态：请选择源设备');
+            this.addAssignmentLog('info', '进入任务分配状态：请选择任务类型、输入任务名称并选择设备');
         },
 
-        // 确认分配（新增）
         confirmAssignment() {
-            if (!this.assignmentDetails.sourceDevice || !this.assignmentDetails.targetDevice) {
-                this.addAssignmentLog('warning', '请先选择源设备和目标设备');
+            if (!this.assignmentDetails.taskName) {
+                this.addAssignmentLog('warning', '请输入任务名称');
+                return;
+            }
+            if (this.assignmentDetails.selectedDevices.length === 0) {
+                this.addAssignmentLog('warning', '请至少选择一个设备');
                 return;
             }
 
-            const sourceId = this.assignmentDetails.sourceDevice;
-            const targetId = this.assignmentDetails.targetDevice;
-
-            this.addAssignmentLog('info', `开始将任务 "${this.currentTask.name}" 从 ${this.deviceNameById(sourceId)} 分配到 ${this.deviceNameById(targetId)}...`);
-            // 模拟分配进度
+            const deviceNames = this.assignmentDetails.selectedDevices.map(id => this.deviceNameById(id)).join(', ');
+            this.addAssignmentLog('info', `开始将任务 "${this.assignmentDetails.taskName}" 分配给设备: ${deviceNames}...`);
             this.assignmentProgress = 30;
             const pInt = setInterval(() => {
                 this.assignmentProgress = Math.min(100, this.assignmentProgress + Math.floor(Math.random() * 20) + 10);
                 if (this.assignmentProgress >= 100) {
                     clearInterval(pInt);
                     this.assignmentProgress = 100;
-                    // 更新设备负载以示状态变化（简单调整）
-                    const sourceDevice = this.devices.find(d => d.id === sourceId);
-                    const targetDevice = this.devices.find(d => d.id === targetId);
-                    if (sourceDevice) sourceDevice.load = Math.max(30, sourceDevice.load - 10);
-                    if (targetDevice) targetDevice.load = Math.min(95, targetDevice.load + 10);
+                    
+                    // 获取任务颜色
+                    const newTaskColor = this.getTaskColor();
 
-                    this.addAssignmentLog('success', `任务 "${this.currentTask.name}" 已成功分配到 ${this.deviceNameById(targetId)}`);
-                    // 退出分配模式
+                    // 新增任务到任务列表
+                    this.runningTasks.push({
+                        id: Math.max(...this.runningTasks.map(t => t.id)) + 1,
+                        name: this.assignmentDetails.taskName,
+                        progress: 0, // 新任务进度从0开始
+                        deviceIds: [...this.assignmentDetails.selectedDevices], // 绑定选择的设备
+                        color: newTaskColor // 分配任务颜色
+                    });
+
+                    // 更新设备负载和颜色
+                    this.assignmentDetails.selectedDevices.forEach(id => {
+                        const device = this.devices.find(d => d.id === id);
+                        if (device) {
+                            device.load = Math.min(95, device.load + 10); // 增加负载
+                            device.assignedTaskColor = newTaskColor; // 设置设备的任务颜色
+                        }
+                    });
+
+                    this.addAssignmentLog('success', `任务 "${this.assignmentDetails.taskName}" 已成功分配给选定的设备`);
+                    
                     setTimeout(() => {
                         this.isAssigning = false;
                         this.assignmentProgress = 0;
-                        this.assignmentDetails = { sourceDevice: null, targetDevice: null };
+                        this.assignmentDetails = { taskType: null, taskName: '', selectedDevices: [] }; // 重置为新数据模型
                     }, 800);
                 }
             }, 400);
         },
 
-        // 取消分配（新增）
         cancelAssignment() {
             this.addAssignmentLog('warning', '任务分配已取消');
             setTimeout(() => {
                 this.isAssigning = false;
-                this.assignmentDetails = { sourceDevice: null, targetDevice: null };
+                this.assignmentDetails = { taskType: null, taskName: '', selectedDevices: [] };
             }, 200);
         },
 
-        // 工具：根据 id 返回设备名
         deviceNameById(id) {
             const d = this.devices.find(x => x.id === id);
             return d ? d.name : '';
         },
 
-                // 新增方法：处理左侧任务点击事件
         handleTaskClick(taskId) {
             const task = this.runningTasks.find(t => t.id === taskId);
             if (!task) return;
-
-            // 在左侧高亮所选任务
             this.selectedTaskId = taskId;
-
-            // 仅当当前处于“任务详细视图”时（非迁移、非分配且详情面板可见）
-            // 才同步更新中间与右侧的 currentTask 详细显示
             if (!this.isMigrating && !this.isAssigning && this.taskDetailsVisible) {
-                // 逐字段赋值以保持响应性、不替换整个对象
                 this.currentTask.name = task.name;
                 this.currentTask.progress = task.progress;
-                // 如果 task 对象包含 history 字段则使用，否则生成占位历史记录
                 this.currentTask.history = task.history ? [...task.history] : [
                     `任务 "${task.name}" 已选中`,
                     '暂无更多历史记录'
                 ];
             }
         }
-
-
     }
-
 };
 </script>
 
@@ -1150,8 +1211,8 @@ body {
     background-color: rgba(30, 42, 71, 0.5);
     padding: 0.8rem;
     border-radius: 4px;
-    border-left: 3px solid #4aaaea;
-    transition: transform 0.2s;
+    border-left: 3px solid #4aaaea; /* 默认颜色 */
+    transition: transform 0.2s, border-left-color 0.3s ease;
 }
 
 .task-item:hover {
@@ -1266,7 +1327,7 @@ body {
     width: 100px;
     height: 100px;
     background-color: rgba(30, 42, 71, 0.8);
-    border: 1px solid #4aaaea;
+    border: 1px solid #4aaaea; /* 默认颜色 */
     border-radius: 50% 50% 50% 0;
     transform: rotate(45deg);
     display: flex;
@@ -1289,13 +1350,9 @@ body {
 }
 
 /* 分配模式的高亮样式 */
-.device-node.assign-source {
-    border-color: #FF9800;
-    box-shadow: 0 0 25px rgba(255, 152, 0, 0.6);
-}
-.device-node.assign-target {
-    border-color: #9C27B0;
-    box-shadow: 0 0 25px rgba(156, 39, 176, 0.6);
+.device-node.assign-selected {
+    border-color: #FFC107; /* 或任何指示选中的颜色 */
+    box-shadow: 0 0 25px rgba(255, 193, 7, 0.6);
 }
 
 .device-node:hover {
@@ -1347,39 +1404,74 @@ body {
 }
 
 /* 分配浮层样式 */
-.assign-overlay {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    z-index: 20;
+.assign-form-container {
+    flex: 1;
     display: flex;
-    justify-content: flex-start;
-    pointer-events: none; /* 使浮层内按钮不阻止可视化点击：但单独把按钮设置 pointer-events:auto */
+    flex-direction: column;
+    gap: 1rem;
 }
-.assign-panel {
-    pointer-events: auto;
-    width: 420px;
-    background: rgba(10, 20, 40, 0.95);
-    border: 1px solid rgba(74,170,234,0.2);
-    padding: 12px;
+
+.form-section {
+    padding: 1rem;
+    border: 1px solid rgba(74, 170, 234, 0.3);
     border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    background-color: rgba(30, 42, 71, 0.6);
 }
-.assign-instruction {
-    color: #b0c4de;
-    font-size: 0.85rem;
-    margin-bottom: 8px;
+
+.form-section .label {
+    color: #4aaaea;
+    font-size: 1rem;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 0.5rem;
 }
-.assign-status {
+
+.button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.button-group .niceButton5.small {
+    flex: 1 1 auto;
+    width: auto;
+    justify-content: center;
+}
+
+.button-group .niceButton5.small.active-type {
+    background: linear-gradient(145deg, rgba(74, 170, 234, 0.9), rgba(33, 150, 243, 0.7));
+    border-color: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 0 15px rgba(74, 170, 234, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.5);
+}
+
+.task-name-input {
+    width: 100%;
+    padding: 8px 12px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(74, 170, 234, 0.5);
+    border-radius: 4px;
     color: #e0e0e0;
-    margin-bottom: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
 }
-.assign-actions {
-    display:flex;
-    gap:8px;
-    margin-top: 8px;
+
+.task-name-input:focus {
+    outline: none;
+    border-color: #4aaaea;
+    box-shadow: 0 0 8px rgba(74, 170, 234, 0.5);
 }
+
+.devices-visualization-assign {
+    position: relative;
+    height: 300px;
+    background-color: rgba(15, 23, 42, 0.5);
+    border-radius: 6px;
+    border: 1px solid rgba(74, 170, 234, 0.2);
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(74, 170, 234, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(33, 150, 243, 0.1) 0%, transparent 40%);
+}
+
 
 /* 中心节点样式 */
 .central-node {
@@ -1539,7 +1631,7 @@ body {
     color: #2196F3;
 }
 
-/* 右侧任务详情面板 - 半透明蓝色 */
+/* 右侧任务详情样式（沿用） */
 .task-details-panel {
     width: 300px;
     background-color: rgba(20, 30, 56, 0.6);

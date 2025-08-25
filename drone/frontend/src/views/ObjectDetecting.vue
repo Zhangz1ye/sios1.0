@@ -12,14 +12,14 @@
     </div>
     <div class="buttonzone">
       <div class="left-zone">
+        <router-link to="/"><button class="niceButton5"><span>主界面</span></button></router-link>
         <router-link to="/task"><button class="niceButton5"><span>任务分配</span></button></router-link>
-        <router-link to="/mapping"><button class="niceButton5"><span>地图构建</span></button></router-link>
         <router-link to="/management"><button class="niceButton5"><span>资源监测</span></button></router-link>
       </div>
       <div class="center-zone">
       </div>
       <div class="right-zone">
-        <router-link to="/swarm"><button class="niceButton5"><span>集群控制</span></button></router-link>
+        <router-link to="/collaborate"><button class="niceButton5"><span>场景应用</span></button></router-link>
         <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
         <router-link to="/setting"><button class="niceButton5"><span>系统设置</span></button></router-link>
       </div>
