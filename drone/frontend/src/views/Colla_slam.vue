@@ -38,8 +38,8 @@
         <div class="image-section">
           <div class="image-title">主机视角</div>
           <div class="image-box" :class="{ 'no-image': !hostStream }">
-            <video v-if="hostStream" ref="hostVideo" autoplay playsinline class="video-element"></video>
-            <span v-else class="no-data-text">没有视频传输</span>
+            <video ref="hostVideo" autoplay playsinline muted class="video-element" v-show="hostStream"></video>
+            <span v-if="!hostStream" class="no-data-text">没有视频传输</span>
             <div class="device-tag">设备 1</div>
           </div>
         </div>
@@ -47,8 +47,8 @@
         <div class="image-section">
           <div class="image-title">旁机视角</div>
           <div class="image-box" :class="{ 'no-image': !subStream }">
-            <video v-if="subStream" ref="subVideo" autoplay playsinline class="video-element"></video>
-            <span v-else class="no-data-text">没有视频传输</span>
+            <video ref="subVideo" autoplay playsinline muted class="video-element" v-show="subStream"></video>
+            <span v-if="!subStream" class="no-data-text">没有视频传输</span>
             <div class="device-tag">设备 2</div>
           </div>
         </div>
@@ -79,9 +79,9 @@ const ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' }, 
   {
     urls: [
-      'turn:uavcluster.cn:3478?transport=udp',
-      'turn:uavcluster.cn:3478?transport=tcp',
-      'turns:uavcluster.cn:5349'
+      'turn:47.242.61.67:3478?transport=udp',
+      'turn:47.242.61.67:3478?transport=tcp',
+      'turns:47.242.61.67:5349'
     ],
     username: 'webrtc',
     credential: '123456'
@@ -123,14 +123,16 @@ onMounted(() => {
     console.log('🎥 收到设备11的视频流')
     hostStream.value = event.streams[0]
     if (hostVideo.value) {
-      hostVideo.value.srcObject = hostStream.value
+      hostVideo.value.srcObject = hostStream.value;
+      hostVideo.value.play().catch(e => console.error("主机视角视频播放失败:", e));
     }
   }
   pcSub.ontrack = (event) => {
     console.log('🎥 收到设备12的视频流')
     subStream.value = event.streams[0]
     if (subVideo.value) {
-      subVideo.value.srcObject = subStream.value
+      subVideo.value.srcObject = subStream.value;
+      subVideo.value.play().catch(e => console.error("旁机视角视频播放失败:", e));
     }
   }
 
@@ -170,6 +172,16 @@ onMounted(() => {
       }
     }
   }
+
+  setInterval(async () => {
+  const stats = await pcSub.getStats();
+  stats.forEach(r => {
+    if (r.type === 'inbound-rtp' && r.kind === 'video') {
+      console.log('video bytes', r.bytesReceived, 'packets', r.packetsReceived,
+                  'framesDecoded', r.framesDecoded, 'fps', r.framesPerSecond);
+    }
+  });
+}, 2000);
 })
 
 
