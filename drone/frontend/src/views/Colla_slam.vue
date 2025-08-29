@@ -5,7 +5,7 @@
       <!-- 左侧：展示 html 页面 + 数据框 -->
       <el-col :span="14">
         <div class="html-display-box">
-          <iframe src="/index.html" frameborder="0" class="iframe-box"></iframe>
+          <iframe src="/Slam.html" frameborder="0" class="iframe-box"></iframe>
         </div>
 
         <!-- 数据展示（半透明深蓝色框） -->

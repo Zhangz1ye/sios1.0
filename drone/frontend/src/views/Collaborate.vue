@@ -250,6 +250,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: nowrap;
 }
 
 .right-zone {
@@ -257,6 +258,7 @@ a {
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-wrap: nowrap;
 }
 
 .center-zone {
@@ -354,5 +356,16 @@ a {
   transition: all 0.3s ease;
   user-select: none;
   white-space: nowrap;
+  min-width: 80px; /* 设置最小宽度 */
+  max-width: 120px; /* 设置最大宽度 */
+  text-overflow: ellipsis;
 }
+
+.buttonzone {
+  display: flex;
+  justify-content: space-between; /* 左右分布 */
+  align-items: center;
+  flex-wrap: nowrap; /* 禁止换行 */
+}
+
 </style>

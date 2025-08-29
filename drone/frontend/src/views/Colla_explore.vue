@@ -14,14 +14,10 @@
         <!-- 性能监控 -->
         <div class="monitor-box">
           <div class="monitor-header">
-            <span>性能监控</span>
+            <span class="chart-title">性能监控</span>
+
             <el-select v-model="selectedDrone" placeholder="选择无人车" style="width: 150px;">
-              <el-option
-                v-for="drone in drones"
-                :key="drone"
-                :label="drone"
-                :value="drone"
-              />
+              <el-option v-for="drone in drones" :key="drone" :label="drone" :value="drone" />
             </el-select>
           </div>
           <div class="monitor-content">
@@ -44,8 +40,12 @@
     <div class="bottom-section">
       <h3 class="section-title">无人车画面</h3>
       <div class="drone-buttons">
-        <el-button type="primary"><el-icon><VideoPlay /></el-icon></el-button>
-        <el-button type="primary"><el-icon><VideoPause /></el-icon></el-button>
+        <el-button type="primary"><el-icon>
+            <VideoPlay />
+          </el-icon></el-button>
+        <el-button type="primary"><el-icon>
+            <VideoPause />
+          </el-icon></el-button>
         <el-button v-for="n in 5" :key="n" type="primary" plain>
           无人车{{ n }}
         </el-button>
@@ -73,10 +73,16 @@ onMounted(() => {
   const chart = echarts.init(pieChart.value)
   chart.setOption({
     tooltip: {
-      trigger: 'item'
+      trigger: 'item',
+      textStyle: {
+        color: '#ffffff' // 提示框文字颜色
+      }
     },
     legend: {
-      top: 'bottom'
+      top: 'bottom',
+      textStyle: {
+        color: '#ffffff' // 图例文字颜色
+      }
     },
     series: [
       {
@@ -95,7 +101,16 @@ onMounted(() => {
             shadowOffsetX: 0,
             shadowColor: 'rgba(0, 0, 0, 0.5)'
           }
+        },
+        label: {
+          color: '#ffffff' // 饼图上标签文字颜色
+        },
+        labelLine: {
+          lineStyle: {
+            color: '#ffffff' // 标签连线颜色
+          }
         }
+
       }
     ]
   })
@@ -143,11 +158,14 @@ onMounted(() => {
 }
 
 .monitor-box {
-  background: white;
   padding: 16px;
   border-radius: 8px;
   margin-bottom: 20px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  background-color: rgba(255, 255, 255, 0.1);
+  /* 半透明白色背景 */
+  backdrop-filter: blur(10px);
+  /* 毛玻璃效果 */
 }
 
 .monitor-header {
@@ -160,20 +178,24 @@ onMounted(() => {
 
 .monitor-content p {
   margin: 6px 0;
-  color: #333;
+  color: #e0e0e0;
 }
 
 .pie-chart-box {
-  background: white;
   padding: 16px;
   border-radius: 8px;
   height: 260px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  background-color: rgba(255, 255, 255, 0.1);
+  /* 半透明白色背景 */
+  backdrop-filter: blur(10px);
+  /* 毛玻璃效果 */
 }
 
 .chart-title {
   font-weight: bold;
   margin-bottom: 10px;
+  color: #87CEFA;
 }
 
 .chart {
@@ -187,11 +209,14 @@ onMounted(() => {
   padding: 20px;
   border-radius: 8px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 .section-title {
   text-align: center;
   margin-bottom: 20px;
+  color: #87CEFA;
 }
 
 .drone-buttons {
@@ -200,6 +225,4 @@ onMounted(() => {
   gap: 15px;
   justify-content: center;
 }
-
-
 </style>

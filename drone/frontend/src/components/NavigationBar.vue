@@ -32,15 +32,15 @@ import { ref } from 'vue';
 const isExpanded = ref(false);
 
 const navItems = [
-  { path: '/', label: 'Dashboard', icon: '/src/assets/icons/dashboard.png' },
-  { path: '/task', label: 'Task Allocation', icon: '/src/assets/icons/task.png' },
-  { path: '/mapping', label: 'Mapping', icon: '/src/assets/icons/map.png' },
-  { path: '/object', label: 'Object Detecting', icon: '/src/assets/icons/object.png' },
-  { path: '/swarm', label: 'Swarm Control', icon: '/src/assets/icons/swarm.png' },
-  { path: '/setting', label: 'Setting', icon: '/src/assets/icons/setting.png' },
-  {  path: '/test', label: 'Test',icon:'/test-tube.svg'},
-  { path: '/management', label: 'Management', icon: '/src/assets/icons/management.png' },
-  { path: '/collaborate', label: 'Collaborate', icon: '/src/assets/icons/dashboard.png' }
+  { path: '/', label: 'Dashboard', icon: '/assets/icons/dashboard.png' },
+  { path: '/task', label: 'Task Allocation', icon: '/assets/icons/task.png' },
+  { path: '/mapping', label: 'Mapping', icon: '/assets/icons/map.png' },
+  { path: '/object', label: 'Object Detecting', icon: '/assets/icons/object.png' },
+  { path: '/swarm', label: 'Swarm Control', icon: '/assets/icons/swarm.png' },
+  { path: '/setting', label: 'Setting', icon: '/assets/icons/setting.png' },
+  { path: '/test', label: 'Test', icon: '/assets/icons/test-tube.svg' },
+  { path: '/management', label: 'Management', icon: '/assets/icons/management.png' },
+  { path: '/collaborate', label: 'Collaborate', icon: '/assets/icons/dashboard.png' }
 ];
 </script>
 
