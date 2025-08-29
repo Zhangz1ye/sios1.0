@@ -15,9 +15,7 @@
         <div class="video-box">
           <div class="video-title">模拟协作视角</div>
           <div class="video-content">
-            <!-- <div class="video-placeholder">视频流2</div> -->
-            <video src="/videos/test2.mp4" controls autoplay muted
-              style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:8px;"></video>
+             <div class="video-placeholder">视频流2</div>
           </div>
         </div>
       </el-col>
