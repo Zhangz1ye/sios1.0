@@ -1,5 +1,5 @@
 <template>
-  <div class="container mx-auto px-4 py-6 relative z-10">
+  <div class="container mx-auto px-4 py-6 relative z-10" @click.self="closeDropdown">
     <div class="head">
       <div class="left-zone"></div>
       <div class="center-zone">
@@ -19,8 +19,8 @@
       <div class="right-zone">
         <router-link to="/collaborate"><button class="niceButton5"><span>场景应用</span></button></router-link>
         <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
-        <router-link to="/devicemanagement"><button class="niceButton5"><span>集群管理</span></button></router-link>
-      </div>
+        <router-link to="/devicecluster"><button class="niceButton5"><span>集群管理</span></button></router-link>
+        </div>
     </div>
     <div class="main-content">
       <div class="left-panel">
@@ -195,14 +195,14 @@
         </div>
       </div>
     </div>
-    
+
     <div v-if="showModal" class="modal-overlay">
       <div class="modal-container">
         <div class="modal-header">
           <h3>{{ modalTitle }}</h3>
         </div>
         <div class="modal-body">
-          <p>{{ modalMessage }}</p>
+          <p v-html="modalMessage"></p>
         </div>
         <div class="modal-footer">
           <button v-if="modalType === 'confirm'" class="modal-button confirm-button" @click="confirmAction">确认</button>
@@ -249,6 +249,7 @@ export default {
       y: 50,
     });
     const editedDeviceData = ref(null);
+    const isDropdownOpen = ref(false); // New data property for the dropdown
 
     // 弹窗相关数据
     const showModal = ref(false);
@@ -350,7 +351,7 @@ export default {
       devices.value.push(newDevice);
       goBackFromAdd(); // 隐藏添加表单
       selectDevice(newDevice); // 自动选择新添加的设备
-      alert('添加设备成功！');
+      showModalFunction('alert', '添加成功', '设备已成功添加！');
     };
 
     const deleteDevice = () => {
@@ -457,17 +458,34 @@ export default {
       closeModal();
     };
 
+    const toggleDropdown = () => {
+      isDropdownOpen.value = !isDropdownOpen.value;
+    };
+
+    const closeDropdown = () => {
+      isDropdownOpen.value = false;
+    };
+
     // 生命周期钩子
     onMounted(() => {
       updateTime();
       timer.value = setInterval(updateTime, 1000);
+      document.addEventListener('click', closeDropdownOnClickOutside);
     });
 
     onBeforeUnmount(() => {
       if (timer.value) {
         clearInterval(timer.value);
       }
+      document.removeEventListener('click', closeDropdownOnClickOutside);
     });
+
+    const closeDropdownOnClickOutside = (event) => {
+        if (isDropdownOpen.value && !event.target.closest('.dropdown-container')) {
+            closeDropdown();
+        }
+    };
+
 
     return {
       currentTime,
@@ -488,7 +506,7 @@ export default {
       handleImageUpload,
       addDevice,
       deleteDevice,
-      showDeleteConfirm, // 新增的删除确认方法
+      showDeleteConfirm,
       startModifyDevice,
       handleEditImageUpload,
       saveChanges,
@@ -505,6 +523,10 @@ export default {
       modalType,
       closeModal,
       confirmAction,
+      // 下拉菜单相关
+      isDropdownOpen,
+      toggleDropdown,
+      closeDropdown,
     };
   },
 };
@@ -1038,67 +1060,45 @@ export default {
   background-color: #00d4ff;
 }
 
-/* 弹窗样式 */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.7);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
+.dropdown-container {
+  position: relative;
+  display: inline-block;
 }
 
-.modal-container {
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px; /* Spacing between button and dropdown */
+  min-width: 150px;
   background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   border: 1px solid rgba(100, 200, 255, 0.4);
-  border-radius: 15px;
-  padding: 25px;
-  width: 400px;
-  max-width: 90%;
-  color: white;
-  text-align: center;
-  box-shadow: 0 0 20px rgba(0, 200, 255, 0.5);
+  border-radius: 8px;
+  padding: 5px;
+  flex-direction: column;
+  align-items: stretch;
+  z-index: 1;
 }
 
-.modal-header h3 {
-  margin-top: 0;
-  color: #00aaff;
-  font-size: 1.5em;
-  font-weight: bold;
-  border-bottom: 1px solid rgba(100, 200, 255, 0.3);
-  padding-bottom: 10px;
-  margin-bottom: 15px;
-}
-
-.modal-body {
-  margin-bottom: 20px;
-}
-
-.modal-body p {
-  line-height: 1.6;
-  font-size: 1.1em;
-}
-
-.modal-footer {
+.dropdown-menu.is-active {
   display: flex;
-  justify-content: center;
-  gap: 15px;
 }
 
-.modal-button {
-  padding: 10px 25px;
-  border: none;
-  border-radius: 5px;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background-color 0.3s, transform 0.2s;
+.dropdown-menu a {
+  text-decoration: none;
+}
+
+.dropdown-menu .niceButton5 {
+  width: 100%;
+  margin-right: 0;
+  margin-bottom: 5px;
+}
+
+.dropdown-menu .niceButton5:last-child {
+  margin-bottom: 0;
 }
 
 .confirm-button {
@@ -1125,4 +1125,45 @@ export default {
   transform: translateY(-2px);
 }
 
+/* 新增的下拉菜单样式 */
+.dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px; /* Spacing between button and dropdown */
+  min-width: 150px;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1px solid rgba(100, 200, 255, 0.4);
+  border-radius: 8px;
+  padding: 5px;
+  flex-direction: column;
+  align-items: stretch;
+  z-index: 1;
+}
+
+.dropdown-container:hover .dropdown-menu {
+  display: flex;
+}
+
+.dropdown-menu a {
+  text-decoration: none;
+}
+
+.dropdown-menu .niceButton5 {
+  width: 100%;
+  margin-right: 0;
+  margin-bottom: 5px;
+}
+
+.dropdown-menu .niceButton5:last-child {
+  margin-bottom: 0;
+}
 </style>

@@ -13,6 +13,7 @@ const routes = [
   { path: '/test', name: 'Testing', component: () => import('../components/video.vue') },
   { path: '/management', name: 'Management', component: () => import('../views/management.vue') },
   { path: '/devicemanagement', name: 'DeviceManagement', component: () => import('../views/DeviceManagement.vue') },
+  { path: '/devicecluster', name: 'DeviceCluster', component: () => import('../views/DeviceCluster.vue') },
   
   {
     path: '/collaborate',

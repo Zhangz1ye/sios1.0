@@ -37,7 +37,7 @@
             <div class="right-zone">
                 <router-link to="/collaborate"><button class="niceButton5"><span>场景应用</span></button></router-link>
                 <router-link to="/object"><button class="niceButton5"><span>目标监测</span></button></router-link>
-                <router-link to="/devicemanagement"><button class="niceButton5"><span>集群控制</span></button></router-link>
+               <router-link to="/devicemanagement"><button class="niceButton5"><span>设备管理</span></button></router-link>
             </div>
         </div>
         <div class="main-content">

@@ -1,29 +1,5 @@
 <template>
-  <div
-    class="nav-wrapper"
-    @mouseenter="isExpanded = true"
-    @mouseleave="isExpanded = false"
-  >
-    <nav class="nav" :class="{ expanded: isExpanded }">
-      <div class="nav-header" v-if="isExpanded">
-        <h2>Drone Swarm Center</h2>
-      </div>
 
-      <ul v-if="isExpanded">
-        <li v-for="item in navItems" :key="item.name">
-          <router-link :to="item.path">
-            <img :src="item.icon" class="icon" />
-            {{ item.label }}
-          </router-link>
-        </li>
-      </ul>
-
-      <!-- 折叠图标，仅在折叠状态显示 -->
-      <div v-else class="collapsed-icon">
-        <img src="/src/assets/icons/menu.png" class="icon-large" />
-      </div>
-    </nav>
-  </div>
 </template>
 
 <script setup>
