@@ -16,11 +16,7 @@
       <el-col :span="8">
         <el-row :gutter="10" class="sub-views">
           <el-col :span="12" v-for="(view, index) in subViews" :key="view.name">
-            <el-tooltip
-              effect="dark"
-              placement="top"
-              :content="view.tooltip"
-            >
+            <el-tooltip effect="dark" placement="top" :content="view.tooltip">
               <div class="sub-video-box">
                 <div class="sub-video-title">{{ view.name }}</div>
                 <div class="sub-video-placeholder">{{ view.name }}视频</div>
@@ -84,7 +80,7 @@ const subViews = ref([
 .colla-identify-container {
   padding: 20px;
   background: #f5f5f5;
-    background-image: url('/img/bg3.jpg');
+  background-image: url('/img/bg3.jpg');
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
@@ -95,17 +91,19 @@ const subViews = ref([
 
 /* 上部分 */
 .main-video-box {
-  background: white;
   padding: 10px;
   border-radius: 8px;
   height: 100%;
   display: flex;
   flex-direction: column;
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 .main-video-title {
   font-weight: bold;
   margin-bottom: 10px;
+  color: #87CEFA;
 }
 
 .video-area {
@@ -123,19 +121,22 @@ const subViews = ref([
 }
 
 .sub-video-box {
-  background: white;
   padding: 6px;
   border-radius: 6px;
   height: 150px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 .sub-video-title {
   font-weight: 600;
   margin-bottom: 4px;
+  color: #87CEFA;
+
 }
 
 .sub-video-placeholder {
@@ -152,9 +153,10 @@ const subViews = ref([
 /* 下部分 */
 .bottom-section {
   margin-top: 30px;
-  background: white;
   padding: 20px;
   border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 .button-group {

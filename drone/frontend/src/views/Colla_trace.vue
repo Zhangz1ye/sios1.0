@@ -80,21 +80,34 @@ const delayChart = ref(null)
 const initChart = (domRef, title) => {
   const chart = echarts.init(domRef)
   chart.setOption({
-    title: { text: '' },
+    backgroundColor: 'transparent', // 保持透明
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: ['0s', '1s', '2s', '3s'] },
-    yAxis: { type: 'value' },
+    xAxis: {
+      type: 'category',
+      data: ['0s', '1s', '2s', '3s'],
+      axisLine: { lineStyle: { color: '#aaa' } }, // 坐标轴线颜色
+      axisLabel: { color: '#ddd' } // 文字颜色
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: '#aaa' } },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }, // 网格线半透明
+      axisLabel: { color: '#ddd' }
+    },
     series: [
       {
         data: [0, 1, 2, 1],
         type: 'line',
         smooth: true,
-        name: title
+        name: title,
+        lineStyle: { color: '#00e0ff' }, // 曲线颜色（亮蓝色）
+        itemStyle: { color: '#00e0ff' }, // 拐点颜色
       }
     ]
   })
   return chart
 }
+
 
 onMounted(() => {
   initChart(speedChart.value, '速度')
@@ -120,7 +133,7 @@ const onReset = () => {
 .colla-trace-container {
   padding: 20px;
   background-color: #f9f9f9;
-    background-image: url('/img/bg3.jpg');
+  background-image: url('/img/bg3.jpg');
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
@@ -131,16 +144,20 @@ const onReset = () => {
 }
 
 .video-box {
-  background: #fff;
   padding: 10px;
   border-radius: 8px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  background-color: rgba(255, 255, 255, 0.1);
+  /* 半透明白色背景 */
+  backdrop-filter: blur(10px);
+  /* 毛玻璃效果 */
 }
 
 .video-title {
   font-weight: bold;
   margin-bottom: 10px;
   font-size: 16px;
+  color: #87CEFA;
 }
 
 .video-content {
@@ -167,7 +184,7 @@ const onReset = () => {
 }
 
 .chart-box {
-  background: white;
+  background: transparent;
   padding: 10px;
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
@@ -175,7 +192,8 @@ const onReset = () => {
 
 .chart-title {
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+  color: #87CEFA;
 }
 
 .chart {
