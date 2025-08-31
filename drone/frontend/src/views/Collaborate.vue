@@ -243,6 +243,7 @@ a {
   font-size: 28px;
   font-weight: bold;
   padding: 0 20px;
+  /* background: rgba(30, 171, 222, 0.8);  */
 }
 
 .left-zone {
@@ -283,7 +284,15 @@ a {
   transition: all 0.3s ease;
   text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
 }
+.time {
+  line-height: .75rem;
+  color: rgba(255, 255, 255, .9);
+  font-size: 19px;
+  font-family: electronicFont;
+  padding-right: .1rem;
+  /* 右侧留白 */
 
+}
 .aside :deep(.el-sub-menu__title) {
   width: 100%;
   padding: 12px 0;
@@ -325,46 +334,68 @@ a {
   /* 让箭头自动靠右 */
 }
 .niceButton5 {
-  align-items: center;
-  appearance: none;
-  background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
-  border: 1px solid rgba(100, 200, 255, 0.5);
-  border-radius: 4px;
-  box-shadow:
-    0 0 8px rgba(0, 200, 255, 0.6),
-    0 4px 12px rgba(0, 100, 255, 0.3),
-    inset 0 0 10px rgba(0, 150, 255, 0.4);
-  box-sizing: border-box;
-  color: #FFF;
-  cursor: pointer;
-  display: inline-flex;
-  font-family: "Orbitron", sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  height: 20px;
-  justify-content: center;
-  line-height: 1;
-  list-style: none;
-  overflow: hidden;
-  padding: 0 16px;
-  margin-right: 4px;
-  position: relative;
-  text-align: center;
-  text-decoration: none;
-  text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
-  transition: all 0.3s ease;
-  user-select: none;
-  white-space: nowrap;
-  min-width: 80px; /* 设置最小宽度 */
-  max-width: 120px; /* 设置最大宽度 */
-  text-overflow: ellipsis;
+    align-items: center;
+    appearance: none;
+    background: linear-gradient(145deg, rgba(16, 136, 231, 0.8), rgba(1, 19, 92, 0.6));
+    border: 1px solid rgba(100, 200, 255, 0.5);
+    border-radius: 4px;
+    box-shadow:
+        0 0 8px rgba(0, 200, 255, 0.6),
+        0 4px 12px rgba(0, 100, 255, 0.3),
+        inset 0 0 10px rgba(0, 150, 255, 0.4);
+    box-sizing: border-box;
+    color: #FFF;
+    cursor: pointer;
+    display: inline-flex;
+    font-family: "Orbitron", sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    height: 36px;
+    justify-content: center;
+    line-height: 1;
+    list-style: none;
+    overflow: hidden;
+    padding: 0 16px;
+    margin-right: 8px;
+    position: relative;
+    text-align: center;
+    text-decoration: none;
+    text-shadow: 0 0 5px rgba(100, 200, 255, 0.8);
+    transition: all 0.3s ease;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.niceButton5:hover {
+    background: linear-gradient(145deg, rgba(30, 150, 255, 0.9), rgba(3, 30, 120, 0.7));
+    box-shadow:
+        0 0 10px rgba(0, 220, 255, 0.7),
+        0 4px 15px rgba(0, 120, 255, 0.4),
+        inset 0 0 12px rgba(0, 170, 255, 0.5);
+    transform: translateY(-2px);
+}
+
+.niceButton5:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow:
+        0 0 4px rgba(0, 200, 255, 0.3),
+        0 2px 6px rgba(0, 100, 255, 0.2),
+        inset 0 0 5px rgba(0, 150, 255, 0.2);
 }
 
 .buttonzone {
+  height: 1%;
+  /* 占容器高度的 10%，你可以根据需求调，比如 8%、12% */
   display: flex;
-  justify-content: space-between; /* 左右分布 */
   align-items: center;
-  flex-wrap: nowrap; /* 禁止换行 */
+  justify-content: center;
+  /* 半透明背景，如果想要 */
+  /* background: rgba(47, 11, 147, 0.5); */
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
 }
 
 </style>

@@ -1095,14 +1095,8 @@ body {
 }
 
 .title {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    background: linear-gradient(90deg, #00e5ff, #4dabff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 0 10px rgba(0, 229, 255, 0.6), 0 0 20px rgba(77, 171, 255, 0.4);
+  font-size: 36px;
+  font-weight: bold;
 }
 
 

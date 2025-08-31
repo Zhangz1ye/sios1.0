@@ -44,7 +44,7 @@
               </div>
             </div>
           </div>
-          <div class="section2 middle-section">
+          <div class="section middle-section">
             <div class="table-container">
 
               <table class="device-table">
@@ -316,7 +316,7 @@ export default {
       }
     };
 
-    this.map.getContainer().appendChild(div);
+    // this.map.getContainer().appendChild(div);
 
 
 
@@ -1655,6 +1655,7 @@ a {
   transition: all 0.3s ease;
   user-select: none;
   white-space: nowrap;
+   width: 16px;
 }
 
 .niceButton7 {
@@ -1851,9 +1852,9 @@ a {
   flex-direction: column;
   /* 垂直排列 */
   /* 半透明背景，可以根据需求修改 */
-  /* background: rgba(0, 0, 0, 0.6);  */
+  /* background: rgba(255, 0, 0, 0.6);  */
   color: white;
-  padding: 10px;
+  padding: 0px;
   border-radius: 8px;
   z-index: 3;
   height: 100%;
@@ -1862,26 +1863,24 @@ a {
 .left-overlay {
   top: 0px;
   left: 0px;
-  width: 24%;
+  width: 20%;
   height: 100%;
 }
 
 .right-overlay {
   top: 0px;
   right: 0px;
-  width: 24%;
+  width: 20%;
   height: 100%;
 }
 
 .bottom-overlay {
   display: flex;
   flex-direction: row;
-  bottom: -20px;
-  left: 24.3%;
-  /* left: 22%;
-  right:22%; */
-  width: 50%;
-  height: 33%;
+  bottom: 0px;
+  left: 20%;
+  right:20%; 
+  height: 28%;
 }
 
 .section {
@@ -1895,10 +1894,10 @@ a {
   vertical-align: top;
   /* 对于内联元素，垂直顶部 */
 
-  margin: 5px 0;
+  margin: 0px 0;
   /* 每个区域上下间隔 */
   /* background: rgba(1, 19, 92, 0.4); */
-  background-image: url('/img/kuang8.png');
+  background-image: url('/img/kuang6.png');
   background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
@@ -1906,34 +1905,14 @@ a {
   /* 避免内容溢出 */
 }
 
-.section2 {
-  flex: 1;
-  /* 不允许在垂直方向上拉伸 */
-  display: block;
-  padding: 15px;
-  /* 根据需要调整 */
-  text-align: left;
-  /* 确保文字靠左 */
-  vertical-align: top;
-  /* 对于内联元素，垂直顶部 */
 
-  margin: 5px 0;
-  /* 每个区域上下间隔 */
-  /* background: rgba(1, 19, 92, 0.4); */
-  background-image: url('/img/kuang8.png');
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-position: center;
-  overflow: hidden;
-  /* 避免内容溢出 */
-}
 
 .section_header {
   display: flex;
   align-items: center;
   /* 可自定义背景 */
   /* background-color: rgba(255, 0, 0, 0.3);  */
-  padding: 10px;
+  padding: 4px;
   /* 标题区域的内边距 */
   font-size: 16px;
   /* 标题文字大小 */
@@ -1947,8 +1926,8 @@ a {
   padding: 5px;
   /* 内容区域的内边距 */
   /* 主体区域的背景 */
-  /* background-color: rgba(34, 255, 0, 0.4);  */
-  height: 80%;
+  /* background-color: rgba(119, 0, 255, 0.4);  */
+  height: 90%;
   /* 主体区域的高度 */
   overflow-y: auto;
   /* 让内容部分在超出时可以滚动 */
@@ -1960,7 +1939,7 @@ a {
   /* 内容区域的内边距 */
   /* 主体区域的背景 */
   /* background-color: rgba(34, 255, 0, 0.4);  */
-  height: 87%;
+  height: 93%;
   /* 主体区域的高度 */
 }
 
