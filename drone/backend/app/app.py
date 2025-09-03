@@ -4,7 +4,7 @@ from flask import Flask
 from flask_socketio import SocketIO
 from flask_cors import CORS
 from extensions import db
-from api import dashboard, task, mapping, object_detect, swarm, setting
+from api import dashboard, task, mapping, object_detect, swarm, setting,devicemanagement
 from services import server
 from services import server_new
 from services.server import socketio_events
@@ -61,6 +61,7 @@ app.register_blueprint(swarm.bp, url_prefix='/api/swarm')
 app.register_blueprint(setting.bp, url_prefix='/api/setting')
 app.register_blueprint(server.bp, url_prefix='/api/server')
 app.register_blueprint(server_new.bp, url_prefix='/api/server_new')
+app.register_blueprint(devicemanagement.bp, url_prefix='/api/devicemanagement')
 
 pending_tasks = []  # 任务缓存池
 

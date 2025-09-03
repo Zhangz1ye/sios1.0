@@ -216,18 +216,13 @@
 
 <script>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-
+import axios from 'axios'; // 导入 axios 库
 export default {
   setup() {
     // 响应式数据
     const currentTime = ref('');
     const timer = ref(null);
-    const devices = ref([
-      { id: 1, name: '设备-001', model: 'Model-A', ip: '192.168.1.101', team: '编队-1', status: '在线', speed: 5, battery: 95, image: '/img/device1.png', online: true, x: 20, y: 30, type: '无人机', size: '1m x 1m x 0.5m', brand: '某某科技' },
-      { id: 2, name: '设备-002', model: 'Model-B', ip: '192.168.1.102', team: '编队-1', status: '离线', speed: 0, battery: 50, image: '/img/device2.png', online: false, x: 50, y: 80, type: '无人车', size: '2m x 1.5m x 1.2m', brand: '未来科技' },
-      { id: 3, name: '设备-003', model: 'Model-A', ip: '192.168.1.103', team: '编队-2', status: '在线', speed: 10, battery: 75, image: '/img/device1.png', online: true, x: 70, y: 10, type: '无人机', size: '1m x 1m x 0.5m', brand: '某某科技' },
-      { id: 4, name: '设备-004', model: 'Model-C', ip: '192.168.1.104', team: '编队-2', status: '在线', speed: 8, battery: 88, image: '/img/device3.png', online: true, x: 90, y: 45, type: '无人船', size: '3m x 1m x 0.8m', brand: '海洋探索' },
-    ]);
+    const devices = ref([]);
     const selectedDevice = ref(null);
     const searchQuery = ref('');
     const isAddingDevice = ref(false);
@@ -288,7 +283,15 @@ export default {
       const appendZero = (num) => (num < 10 ? '0' + num : num);
       currentTime.value = `${y}/${appendZero(mt)}/${appendZero(day)} ${appendZero(h)}:${appendZero(m)}:${appendZero(s)}`;
     };
-
+    const fetchDevices = async () => {
+      try {
+        const response = await axios.get('/api/devicemanagement/devices')
+        devices.value = response.data;
+        console.log("Success for Devices fetched:", devices.value);
+      } catch (error) {
+        console.error("Failed to fetch devices:", error);
+      }
+    };
     const selectDevice = (device) => {
       selectedDevice.value = device;
       isAddingDevice.value = false;
@@ -470,6 +473,7 @@ export default {
     onMounted(() => {
       updateTime();
       timer.value = setInterval(updateTime, 1000);
+       fetchDevices(); // 修改：在组件挂载时获取设备数据
       document.addEventListener('click', closeDropdownOnClickOutside);
     });
 
@@ -1165,5 +1169,108 @@ export default {
 
 .dropdown-menu .niceButton5:last-child {
   margin-bottom: 0;
+}
+
+/* 修改后的弹窗样式 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.75); /* 稍微加深透明度 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-container {
+    background-color: rgba(6, 32, 70, 0.95); /* 新的深蓝色背景 */
+    border: 1px solid rgba(135, 206, 250, 0.6); /* 亮蓝色边框 */
+    border-radius: 12px;
+    padding: 25px;
+    width: 90%;
+    max-width: 450px;
+    /* box-shadow: 0 0 30px rgba(0, 220, 255, 0.7); */
+    color: #e0f7ff; /* 浅蓝色文本颜色 */
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(135, 206, 250, 0.4);
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.6em;
+    color: #4dc2f8; /* 标题颜色 */
+    text-shadow: 0 0 8px rgba(77, 194, 248, 0.8);
+}
+
+.modal-body {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.modal-body p {
+    margin: 0;
+    font-size: 1em;
+    line-height: 1.6;
+    color: #b0e0ff;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+.modal-button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #fff;
+    text-transform: uppercase;
+}
+
+.modal-button.confirm-button,
+.modal-button.ok-button {
+    background-color: #00aaff; /* 青色按钮背景 */
+    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
+}
+
+.modal-button.cancel-button {
+    background-color: #444; /* 灰色按钮背景 */
+    box-shadow: 0 0 5px rgba(68, 68, 68, 0.5);
+}
+
+.modal-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 170, 255, 0.6);
+}
+
+.modal-button.cancel-button:hover {
+    box-shadow: 0 4px 10px rgba(68, 68, 68, 0.6);
 }
 </style>
