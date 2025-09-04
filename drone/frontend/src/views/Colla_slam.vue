@@ -5,7 +5,9 @@
       <!-- 左侧：展示 html 页面 + 数据框 -->
       <el-col :span="14">
         <div class="html-display-box">
-          <iframe src="/Slam.html" frameborder="0" class="iframe-box"></iframe>
+          <!-- <iframe src="/Slam.html" frameborder="0" class="iframe-box"></iframe> -->
+          <video src="/videos/temp3.mp4" controls autoplay muted loop
+            style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:8px;"></video>
         </div>
 
         <!-- 数据展示（半透明深蓝色框） -->
@@ -38,8 +40,10 @@
         <div class="image-section">
           <div class="image-title">主机视角</div>
           <div class="image-box" :class="{ 'no-image': !hostStream }">
-            <video ref="hostVideo" autoplay playsinline muted class="video-element" v-show="hostStream"></video>
-            <span v-if="!hostStream" class="no-data-text">没有视频传输</span>
+            <!-- <video ref="hostVideo" autoplay playsinline muted class="video-element" v-show="hostStream"></video>
+            <span v-if="!hostStream" class="no-data-text">没有视频传输</span> -->
+            <video src="/videos/temp1.mp4" controls autoplay muted loop
+              style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:8px;"></video>
             <div class="device-tag">设备 1</div>
           </div>
         </div>
@@ -47,8 +51,10 @@
         <div class="image-section">
           <div class="image-title">旁机视角</div>
           <div class="image-box" :class="{ 'no-image': !subStream }">
-            <video ref="subVideo" autoplay playsinline muted class="video-element" v-show="subStream"></video>
-            <span v-if="!subStream" class="no-data-text">没有视频传输</span>
+            <!-- <video ref="subVideo" autoplay playsinline muted class="video-element" v-show="subStream"></video>
+            <span v-if="!subStream" class="no-data-text">没有视频传输</span> -->
+            <video src="/videos/temp2.mp4" controls autoplay muted loop
+              style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:8px;"></video>
             <div class="device-tag">设备 2</div>
           </div>
         </div>
@@ -76,7 +82,7 @@ const SIGNALING_SERVER_URL = 'wss://uavcluster.cn/ws/'
 
 // 公共 TURN 服务器配置
 const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' }, 
+  { urls: 'stun:stun.l.google.com:19302' },
   {
     urls: [
       'turn:47.242.61.67:3478?transport=udp',
@@ -101,7 +107,7 @@ onMounted(() => {
     ws.send(JSON.stringify({ type: 'subscribe', role: 'viewer', deviceId: '11' }))
     ws.send(JSON.stringify({ type: 'subscribe', role: 'viewer', deviceId: '12' }))
 
-      // 创建并发送 offer (给设备11)
+    // 创建并发送 offer (给设备11)
     const offerHost = await pcHost.createOffer()
     await pcHost.setLocalDescription(offerHost)
     console.log('📤 发送 offer 给设备11:', offerHost.sdp.slice(0, 60), '...')
@@ -140,16 +146,16 @@ onMounted(() => {
   pcHost.onicecandidate = (event) => {
     if (event.candidate) {
       console.log('📤 发送 ICE candidate -> 设备11:', event.candidate.candidate)
-      ws.send(JSON.stringify({ type: 'ice-candidate',  deviceId: '11' , target: 'sender', candidate: event.candidate }))
-    }else {
+      ws.send(JSON.stringify({ type: 'ice-candidate', deviceId: '11', target: 'sender', candidate: event.candidate }))
+    } else {
       console.log('✅ ICE candidate 收集完成 -> 设备11')
     }
   }
   pcSub.onicecandidate = (event) => {
     if (event.candidate) {
       console.log('📤 发送 ICE candidate -> 设备12:', event.candidate.candidate)
-      ws.send(JSON.stringify({ type: 'ice-candidate', deviceId: '12' , target: 'sender', candidate: event.candidate }))
-    }else {
+      ws.send(JSON.stringify({ type: 'ice-candidate', deviceId: '12', target: 'sender', candidate: event.candidate }))
+    } else {
       console.log('✅ ICE candidate 收集完成 -> 设备12')
     }
   }
@@ -174,14 +180,14 @@ onMounted(() => {
   }
 
   setInterval(async () => {
-  const stats = await pcSub.getStats();
-  stats.forEach(r => {
-    if (r.type === 'inbound-rtp' && r.kind === 'video') {
-      console.log('video bytes', r.bytesReceived, 'packets', r.packetsReceived,
-                  'framesDecoded', r.framesDecoded, 'fps', r.framesPerSecond);
-    }
-  });
-}, 2000);
+    const stats = await pcSub.getStats();
+    stats.forEach(r => {
+      if (r.type === 'inbound-rtp' && r.kind === 'video') {
+        console.log('video bytes', r.bytesReceived, 'packets', r.packetsReceived,
+          'framesDecoded', r.framesDecoded, 'fps', r.framesPerSecond);
+      }
+    });
+  }, 2000);
 })
 
 
@@ -222,7 +228,8 @@ onMounted(() => {
 /* 半透明数据框 */
 .data-box-overlay {
   margin-top: 20px;
-  background: rgba(0, 51, 102, 0.6); /* 深蓝色半透明 */
+  background: rgba(0, 51, 102, 0.6);
+  /* 深蓝色半透明 */
   padding: 15px 20px;
   border-radius: 8px;
   color: white;
@@ -244,7 +251,7 @@ onMounted(() => {
 
 /* 右侧图片区域 */
 .image-section {
-  height:290px;
+  height: 290px;
   margin-bottom: 20px;
 }
 
@@ -273,11 +280,13 @@ onMounted(() => {
   height: 100%;
   object-fit: contain;
 }
+
 .no-data-text {
   color: #ccc;
   font-size: 16px;
   font-style: italic;
 }
+
 .device-tag {
   position: absolute;
   bottom: 6px;
@@ -288,8 +297,10 @@ onMounted(() => {
   padding: 2px 6px;
   border-radius: 4px;
 }
+
 .image-box {
-  position: relative; /* 为了定位右下角标签 */
+  position: relative;
+  /* 为了定位右下角标签 */
   height: 250px;
   border-radius: 8px;
   overflow: hidden;
@@ -297,6 +308,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
 }
+
 .video-element {
   width: 100%;
   height: 100%;
