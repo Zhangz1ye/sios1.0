@@ -58,12 +58,14 @@
   | `X_coordinate` | float       |                             | X 坐标                                 |
   | `Y_coordinate` | float       |                             | Y 坐标                                 |
   | `ipaddress`    | varchar(20) |                             | IP 地址                                |
+  | img            |             |                             | 图片                                   |
   | `status`       | tinyint(1)  |                             | 状态（1 = 在线，-1 = 离线）            |
-  | `DCNo`         | int         | FOREIGN KEY                 | 设备分类编号（关联`deviceclass.DCNo`） |
+  | `DCNo`         | int         | FOREIGN KEY                 | 设备类型编号（关联`deviceclass.DCNo`） |
   | `ModelNo`      | int         | FOREIGN KEY                 | 型号编号（关联`model.ModelNo`）        |
   | `RNo`          | int         | FOREIGN KEY                 | 角色类型编号（关联`role.RNo`）         |
   | `TeamNo`       | int         | FOREIGN KEY                 | 所属团队编号（关联`team.TeamNo`）      |
   | `CNo`          | int         | FOREIGN KEY                 | 所属集群编号（关联`cluster.CNo`）      |
+  | last_active    | datetime    |                             | 上次活跃时间                           |
 
 - 数据示例
 

@@ -448,7 +448,7 @@ export default {
                       // console.log("单个设备对象:", device);
                       // console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
                       // 根据设备类型或状态映射图片
-                      let imageUrl = '/img/car1.png'; // 默认图片
+                      let imageUrl = '/img/car3.png'; // 默认图片
                      
                       
                       // 映射状态文本
@@ -2485,5 +2485,8 @@ a {
 
 ::v-deep .smooth-marker {
   transition: transform 1.5s ease-out;
+   filter: drop-shadow(0 0 8px rgba(0, 255, 60, 0.8)); 
 }
+
+
 </style>

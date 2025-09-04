@@ -35,6 +35,7 @@ CREATE TABLE `device` (
   `RNo` int(11) DEFAULT NULL,
   `TeamNo` int(11) DEFAULT NULL,
   `CNo` int(11) DEFAULT NULL,
+  `last_active` datetime DEFAULT NULL,
   PRIMARY KEY (`DNo`),
   KEY `DCNo` (`DCNo`),
   KEY `ModelNo` (`ModelNo`),
@@ -46,7 +47,7 @@ CREATE TABLE `device` (
   CONSTRAINT `device_ibfk_3` FOREIGN KEY (`RNo`) REFERENCES `role` (`RNo`),
   CONSTRAINT `device_ibfk_4` FOREIGN KEY (`TeamNo`) REFERENCES `team` (`TeamNo`),
   CONSTRAINT `device_ibfk_5` FOREIGN KEY (`CNo`) REFERENCES `cluster` (`CNo`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -55,7 +56,7 @@ CREATE TABLE `device` (
 
 LOCK TABLES `device` WRITE;
 /*!40000 ALTER TABLE `device` DISABLE KEYS */;
-INSERT INTO `device` VALUES (1,'侦察无人机1',22.3485,113.59,'192.168.1.3',NULL,1,1,2,1,1,1),(2,'侦察无人机2',22.3518,113.58,'192.168.1.4',NULL,0,1,2,1,1,1),(3,'运输无人机1',22.3493,113.582,'192.168.1.5',NULL,2,1,1,3,1,1),(4,'计算无人机1',22.3485,113.582,'192.168.1.6',NULL,1,1,1,2,1,1),(5,'运输无人车1',22.3518,113.59,'192.168.1.7',NULL,1,2,2,3,1,1),(6,'侦察无人车1',22.3493,113.58,'192.168.1.8',NULL,0,2,1,1,1,1);
+INSERT INTO `device` VALUES (1,'侦察无人机1',22.531,114.083,'192.168.1.3',NULL,0,1,2,1,1,1,'2025-08-04 11:05:46'),(2,'侦察无人机2',22.5305,114.081,'192.168.1.4',NULL,0,1,2,1,1,1,'2025-08-04 11:05:46'),(3,'运输无人机1',22.5318,114.082,'192.168.1.5',NULL,0,1,1,3,1,1,'2025-08-04 11:05:46'),(4,'计算无人机1',22.5344,114.084,'192.168.1.6',NULL,0,1,1,2,1,1,'2025-08-04 11:05:46'),(5,'运输无人车1',22.5354,114.084,'192.168.1.7',NULL,0,2,2,3,1,1,'2025-08-04 11:05:46'),(6,'侦察无人车1',22.3493,113.58,'192.168.1.8',NULL,0,2,1,1,1,1,'2025-08-04 11:05:46'),(9,'Device_9',22.5354,114.087,'0.0.0.0','default.png',0,1,1,1,1,NULL,NULL);
 /*!40000 ALTER TABLE `device` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -68,4 +69,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-07-19 15:36:15
+-- Dump completed on 2025-09-03 21:54:57
