@@ -35,11 +35,41 @@
               监控视频
             </div>
             <div class="section_main">
-              <div class="device-screens-container">
+              <!-- <div class="device-screens-container">
                 <div class="small-screen" v-for="device in devices" :key="device.id">
                   <img v-if="deviceImages[device.id]" :src="deviceImages[device.id]" alt="设备视频">
                   <div v-else class="placeholder">等待接收数据...</div>
                   <div class="screen-title">设备 {{ device.id }}</div>
+                </div>
+              </div> -->
+              <div class="device-screens-container">
+                <div class="small-screen">
+                  <video autoplay muted controls>
+                    <source src="/videos/shijiao1.mp4" type="video/mp4">
+                    您的浏览器不支持视频标签
+                  </video>
+                  <div class="screen-title">设备 1</div>
+                </div>
+                <div class="small-screen">
+                  <video autoplay muted controls>
+                    <source src="/videos/shijiao2.mp4" type="video/mp4">
+                    您的浏览器不支持视频标签
+                  </video>
+                  <div class="screen-title">设备 2</div>
+                </div>
+                <div class="small-screen">
+                  <video autoplay muted controls>
+                    <source src="/videos/shijiao3.mp4" type="video/mp4">
+                    您的浏览器不支持视频标签
+                  </video>
+                  <div class="screen-title">设备 3</div>
+                </div>
+                <div class="small-screen">
+                  <video autoplay muted controls>
+                    <source src="/videos/shijiao4.mp4" type="video/mp4">
+                    您的浏览器不支持视频标签
+                  </video>
+                  <div class="screen-title">设备 4</div>
                 </div>
               </div>
             </div>
@@ -448,7 +478,7 @@ export default {
                       // console.log("单个设备对象:", device);
                       // console.log(`设备 ${device.id} 坐标:${device['x-coordinate']} ${device['y-coordinate']}`)
                       // 根据设备类型或状态映射图片
-                      let imageUrl = '/img/car3.png'; // 默认图片
+                      let imageUrl = '/img/car4.png'; // 默认图片
                      
                       
                       // 映射状态文本
@@ -2485,7 +2515,7 @@ a {
 
 ::v-deep .smooth-marker {
   transition: transform 1.5s ease-out;
-   filter: drop-shadow(0 0 8px rgba(0, 255, 60, 0.8)); 
+  /* filter: drop-shadow(0 0 8px rgba(0, 255, 60, 0.8));  */
 }
 
 

@@ -104,7 +104,11 @@ class Device(db.Model):
     TeamNo = Column(Integer, ForeignKey('team.TeamNo'))
     CNo = Column(Integer, ForeignKey('cluster.CNo'), nullable=True)
     last_active = db.Column(db.DateTime)
-    
+    # ⭐ 新增：设备正在执行的任务编号
+    TaskNo = Column(Integer, ForeignKey('task.TaskNo'), nullable=True)
+
+    # 关系：设备 ↔ 任务
+    current_task = relationship("Task", backref="devices")
     # 关系：设备实时信息
     realtime_info = relationship("RealtimeInfo", backref="device", cascade="all, delete-orphan")
     # 关系：SLAM结果由该设备生成

@@ -380,7 +380,8 @@
 </template>
 
 <script>
-import L from 'leaflet'
+import L from 'leaflet';
+import axios from "axios";
 export default {
     data() {
         return {
@@ -390,13 +391,7 @@ export default {
 
             // 任务列表相关
             taskListVisible: true,
-            runningTasks: [
-                // 示例任务，新增 deviceIds 和 color 属性
-                { id: 1, name: '分布式数据处理任务', progress: 68, deviceIds: [1, 3], color: '#FF5733', requiredPower: 150 }, // 橙红色
-                { id: 2, name: '集群协同计算任务', progress: 45, deviceIds: [2], color: '#33FF57', requiredPower: 120 }, // 亮绿色
-                { id: 3, name: '环境监测数据分析', progress: 73, deviceIds: [4, 5], color: '#3357FF', requiredPower: 100 }  // 蓝色
-            ],
-
+            runningTasks: [],
             // 预设任务颜色
             taskColors: [
                 '#FF5733', // 橙红色
@@ -412,113 +407,14 @@ export default {
             nextColorIndex: 0, // 下一个任务要使用的颜色索引
 
             // 当前选中的任务详情
-            currentTask: {
-                name: '分布式数据处理任务',
-                progress: 68,
-                history: [
-                    '各个设备完成数据接收',
-                    '设备环境初始化完成',
-                    '第一轮计算精度达到89.7%',
-                    '数据同步完成，准备第二轮计算',
-                    '节点负载均衡调整完成'
-                ]
-            },
+            currentTask: {},
             selectedTaskId: null,
             // 任务详情面板显示控制
             taskDetailsVisible: true,
 
             // 设备相关数据
-            devices: [
-                {
-                    id: 1,
-                    name: 'NODE 01',
-                    load: 63,
-                    battery: 15, // 电量较低，作为迁移源设备
-                    memoryUsage: 65,
-                    computingPower: 128,
-                    bandwidth: 156,
-                    position: { lat: 22.350745, lng: 113.579847 },
-                    assignedTaskColor: null // 新增属性，用于存储当前执行任务的颜色
-                },
-                {
-                    id: 2,
-                    name: 'NODE 02',
-                    load: 81,
-                    battery: 76,
-                    memoryUsage: 78,
-                    computingPower: 142,
-                    bandwidth: 132,
-                    position: { lat: 22.352500, lng: 113.578000 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 3,
-                    name: 'NODE 03',
-                    load: 69,
-                    battery: 92,
-                    memoryUsage: 61,
-                    computingPower: 118,
-                    bandwidth: 145,
-                    position: { lat: 22.348000, lng: 113.575000 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 4,
-                    name: 'NODE 04',
-                    load: 59,
-                    battery: 81,
-                    memoryUsage: 58,
-                    computingPower: 105,
-                    bandwidth: 128,
-                    position: { lat: 22.349000, lng: 113.582000 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 5,
-                    name: '边缘节点A',
-                    load: 77,
-                    battery: 65,
-                    memoryUsage: 72,
-                    computingPower: 98,
-                    bandwidth: 110,
-                    position: { lat: 22.353000, lng: 113.580500 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 6,
-                    name: '边缘节点B',
-                    load: 20,
-                    battery: 79,
-                    memoryUsage: 55,
-                    computingPower: 86,
-                    bandwidth: 95,
-                    position: { lat: 22.346000, lng: 113.579000 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 7,
-                    name: '边缘节点C',
-                    load: 21,
-                    battery: 79,
-                    memoryUsage: 55,
-                    computingPower: 86,
-                    bandwidth: 95,
-                    position: { lat: 22.351500, lng: 113.577000 },
-                    assignedTaskColor: null
-                },
-                {
-                    id: 8,
-                    name: '边缘节点D',
-                    load: 12,
-                    battery: 79,
-                    memoryUsage: 55,
-                    computingPower: 86,
-                    bandwidth: 95,
-                    position: { lat: 22.347500, lng: 113.576500 },
-                    assignedTaskColor: null
-                }
-            ],
-
+            devices: [],
+            taskToDeviceMap: {}, // 新增：用于存储任务ID到设备ID数组的映射
             // 选中的设备ID（用于查看设备详情）
             selectedDeviceId: null,
 
@@ -623,8 +519,8 @@ export default {
         this.streetLayer = L.tileLayer('https://wprd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
             maxZoom: 50
         });
-        this.initMap('mainMap');
 
+        this.initializeDataAndMap();
         this.updateCurrentTime();
         setInterval(() => this.updateCurrentTime(), 1000);
         setInterval(() => {
@@ -640,8 +536,6 @@ export default {
         // });
         // this.satelliteLayer.addTo(this.map);
 
-        // 首次加载时初始化默认地图
-        this.initializeDeviceColors(); // 在组件挂载后初始化设备颜色
     },
 
     beforeUnmount() {
@@ -748,6 +642,75 @@ export default {
     },
 
     methods: {
+
+
+        async fetchTasks() {
+            try {
+                const res = await axios.get("/api/taskinfo/tasks");
+                // 映射后端数据到前端所需的格式
+                this.runningTasks = res.data.map(task => {
+                    const taskId = task.TaskNo;
+                    const deviceIds = this.taskToDeviceMap[taskId] || []; 
+                    return {
+                        id: taskId, // 将 TaskNo 映射为 id
+                        name: task.name,
+                        progress: task.completion, // 将 completion 映射为 progress
+                        // 后端未提供 deviceIds 和 color，需要自己处理
+                        // 如果后端提供了，则可以从 task 对象中获取
+                        deviceIds: deviceIds,
+                        color: this.getTaskColor(), // 使用一个颜色分配函数
+                    };
+                });
+                // 初始化任务详情，例如选中第一个任务
+                if (this.runningTasks.length > 0) {
+                    this.selectedTaskId = this.runningTasks[0].id;
+                    this.handleTaskClick(this.runningTasks[0].id);
+                }
+
+            } catch (err) {
+                console.error("获取任务失败", err);
+            }
+        },
+        async fetchDevices() {
+            try {
+                const res = await axios.get("/api/taskinfo/devices");
+                
+                // 重置映射表
+                this.taskToDeviceMap = {}; 
+
+                // 映射后端数据到前端格式，并建立任务ID到设备ID的映射
+                this.devices = res.data.map(device => {
+                    // 注意：新的后端代码返回的字段是 taskid
+                    const taskId = device.taskid; 
+                    console.log("设备任务ID:", taskId);
+                    // 如果设备有任务ID，将其ID添加到映射表中
+                    if (taskId) {
+                        if (!this.taskToDeviceMap[taskId]) {
+                            this.taskToDeviceMap[taskId] = [];
+                        }
+                        console.log("添加设备ID到任务映射:", device.id, "->", taskId);
+                        this.taskToDeviceMap[taskId].push(device.id);
+                    }
+
+                    return {
+                        id: device.id, 
+                        name: device.name,
+                        load: device.cpu_used, 
+                        battery: device.battery,
+                        memoryUsage: device.mem_used, 
+                        computingPower: device.computing_power, 
+                        bandwidth: device.bandwidth,
+                        position: { lat: device.x, lng: device.y },
+                        assignedTaskColor: null 
+                    };
+                });
+
+
+            } catch (err) {
+                console.error("获取设备失败", err);
+            }
+        },
+        //地图初始化
         initMap(mapRefName) {
             if (this.mapInstance) {
                 this.mapInstance.remove();
@@ -771,8 +734,16 @@ export default {
                 }
             });
         },
-
-
+        async initializeDataAndMap() {
+            // 首先，获取设备数据
+            await this.fetchDevices();
+            // 接着，获取任务数据
+            await this.fetchTasks();
+            // 确保数据都已加载，再初始化地图
+            this.initializeDeviceColors();
+            this.initMap('mainMap');
+        },
+        //地图上添加设备图标
         addDeviceMarkersToMap(mapInstance) {
         // 清除所有现有标记，防止重复
         mapInstance.eachLayer(layer => {
@@ -903,7 +874,6 @@ export default {
             const marker = L.marker([device.position.lat, device.position.lng], {
             icon: customIcon
             }).addTo(mapInstance);
-
             // 添加点击事件监听器
             marker.on('click', () => {
             if (this.isAssigning) {
@@ -920,7 +890,7 @@ export default {
             });
         });
         },
-
+        //更新右上角的时间
         updateCurrentTime() {
             const now = new Date();
             this.currentTime = now.toLocaleString('zh-CN', {
@@ -938,11 +908,12 @@ export default {
                 second: '2-digit'
             });
         },
-
+        //更新设备图案
         initializeDeviceColors() {
             this.devices.forEach(device => {
                 device.assignedTaskColor = null;
                 for (const task of this.runningTasks) {
+                    console.log("任务信息:",task);
                     if (task.deviceIds && task.deviceIds.includes(device.id)) {
                         device.assignedTaskColor = task.color;
                         break;
@@ -952,13 +923,6 @@ export default {
         },
 
         getTaskColor() {
-            const usedColors = new Set(this.runningTasks.map(task => task.color));
-            for (const color of this.taskColors) {
-                if (!usedColors.has(color)) {
-                    return color;
-                }
-            }
-            console.warn('所有预设任务颜色都已在使用，将重复使用颜色。');
             const color = this.taskColors[this.nextColorIndex % this.taskColors.length];
             this.nextColorIndex++;
             return color;
