@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Ego Planner Web View</title>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/roslib/build/roslib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ros3d/build/ros3d.min.js"></script>
+    
+  </head>
+  <body>
+    <div id="viewer" style="width:100%; height:800px;"></div>
+    <script type="module">
+
+      import * as THREE from 'https://esm.sh/three@0.164.1';
+      import { STLLoader } from 'https://esm.sh/three@0.164.1/examples/jsm/loaders/STLLoader.js';
+    
+      // 连接 ROSBridge
+      var ros = new ROSLIB.Ros({
+        url : 'ws://localhost:9090'
+      });
+
+      ros.on('connection', function() {
+        console.log('Connected to websocket server.');
+      });
+
+      // 创建3D Viewer
+      var viewer = new ROS3D.Viewer({
+        divID : 'viewer',
+        width: window.innerWidth,
+        height: window.innerHeight,
+        antialias : true,
+        background: '#ffffff', // 设置背景为白色
+        cameraPose: { x: 0, y: -10, z: 10 },
+        grid: false  // ❗️关闭默认网格
+        
+      });
+
+      // 添加坐标轴
+      viewer.addObject(new ROS3D.Axes({}));
+      
+      // viewer.addObject(new ROS3D.Grid({
+      //   color: '#000000',   // 网格颜色
+      //   cellSize: 0.2,       // 网格单元尺寸
+      //   numCells: 200     // 一边20格，共 20x20
+      // }));
+
+      // const grid = new ROS3D.Grid({
+      //   color: '#000000',
+      //   cellSize: 0.2,
+      //   numCells: 200
+      // });
+      // viewer.addObject(grid);
+
+
+
+
+      // 添加TF客户端
+      var tfClient = new ROSLIB.TFClient({
+        ros : ros,
+        fixedFrame : 'world',
+        angularThres : 0.01,
+        transThres : 0.01,
+        rate : 10.0
+      });
+
+      //优化轨迹
+      var optimal_list = new ROS3D.MarkerClient({
+        ros : ros,
+        tfClient : tfClient,
+        topic : '/drone_0_ego_planner_node/optimal_list',
+        rootObject : viewer.scene,
+        path : '/'
+      });
+      
+      //机器人没办法显示，待处理
+      let stlMesh = null;
+
+      const markerTopic = new ROSLIB.Topic({
+        ros: ros,
+        name: '/drone_0_odom_visualization/robot',
+        messageType: 'visualization_msgs/Marker'
+      });
+
+      markerTopic.subscribe((msg) => {
+
+        let mesh_url = msg.mesh_resource;
+        if (mesh_url.startsWith('package://odom_visualization/')) {
+          mesh_url = mesh_url.replace('package://odom_visualization/', 'odom_visualization/');
+        }
+
+        console.log('[DEBUG] Final STL URL:', mesh_url);
+        if (!stlMesh) {
+          stlMesh = new ROS3D.MeshResource({
+            resource: mesh_url,
+            // material: new THREE.MeshPhongMaterial({ color: 0x33ccff }),
+            scale: msg.scale.x || 1.0
+          });
+          viewer.scene.add(stlMesh);
+        }
+
+        // 每次更新位置
+        stlMesh.position.set(msg.pose.position.x, msg.pose.position.y, msg.pose.position.z);
+        stlMesh.quaternion.set(
+          msg.pose.orientation.x,
+          msg.pose.orientation.y,
+          msg.pose.orientation.z,
+          msg.pose.orientation.w
+        );
+      });
+
+
+      // const loader = new STLLoader();
+  
+
+
+      
+      //无人机路径
+      var pathTopic = new ROSLIB.Topic({
+        ros: ros,
+        name: '/drone_0_odom_visualization/path',
+        messageType: 'nav_msgs/Path'
+      });
+
+      var pathViewer = new ROS3D.Path({
+        ros: ros,
+        topic: pathTopic.name,
+        tfClient: tfClient,
+        rootObject: viewer.scene,
+        material: new THREE.LineBasicMaterial({ color: 0x0000ff }),
+        path: pathTopic.name
+      });
+
+
+      
+      
+      //障碍物点云消息
+      var globalCloud = new ROS3D.PointCloud2({
+        ros: ros,
+        tfClient: tfClient,
+        rootObject: viewer.scene,
+        topic: '/map_generator/global_cloud', 
+        material: {
+          size: 0.1, // 点的大小
+          color: 0x55AAFF
+        },
+        max_pts: 200000  // 控制最大点数（防止浏览器卡顿）
+      });
+
+
+      //传感器感知到的点云消息
+      var sensorCloud = new ROS3D.PointCloud2({
+        ros: ros,
+        tfClient: tfClient,
+        rootObject: viewer.scene,
+        topic: '/drone_0_ego_planner_node/grid_map/occupancy_inflate', 
+        material: {
+          size: 0.05, // 点的大小
+          color: 0x0000ff// 默认绿色点云
+        },
+        max_pts: 10000  // 控制最大点数（防止浏览器卡顿）
+      });
+    </script>
+  </body>
+</html>
+

@@ -2,13 +2,14 @@
 import api from './api';
 import { handleApiError } from './errorHandler';
 
-export const fetchClusters = async () => {
-    try {
-        const response = await api.get('/swarm/clusters');
-        console.log("无人集群信息", response);
+export const fetchDevices = async () => {
+    try {  
+        const response = await api.get('/swarm/devices');
+        console.log("devices 信息", response);
         return response.data;
     } catch (error) {
+        console.log("获取设备信息失败", error);
         return handleApiError(error); // 使用统一的错误处理
     }
-
 }
+

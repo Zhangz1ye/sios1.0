@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>WebRTC 发送端</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background-color: #f0f2f5; color: #333; }
+        .container { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); text-align: center; max-width: 600px; width: 90%; }
+        h1 { color: #1a73e8; margin-bottom: 20px; }
+        video { width: 100%; max-height: 400px; background: #000; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+        .log-box { margin-top: 20px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; text-align: left; max-height: 150px; overflow-y: auto; font-size: 12px; white-space: pre-wrap; word-wrap: break-word; }
+        .device-info { margin-top: 10px; font-size: 14px; color: #555; }
+        .status { font-weight: bold; margin-top: 10px; }
+        .status.connected { color: #28a745; }
+        .status.disconnected { color: #dc3545; }
+        .status.pending { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WebRTC 视频发送端</h1>
+        <div class="status pending" id="status-info">状态: 正在连接信令服务器...</div>
+        <div class="device-info">
+            此设备将作为**发送端**，ID 为 <span id="deviceId">12</span>。
+        </div>
+        <video id="localVideo" autoplay muted playsinline></video>
+        <div class="log-box" id="log-output"></div>
+    </div>
+
+    <script>
+        const localVideo = document.getElementById('localVideo');
+        const logOutput = document.getElementById('log-output');
+        const statusInfo = document.getElementById('status-info');
+        const deviceId = '12'; // 你可以根据需要修改，与接收端代码中的 deviceId 对应
+        document.getElementById('deviceId').textContent = deviceId;
+
+        // WebSocket 信令服务器地址
+        const SIGNALING_SERVER_URL = 'wss://uavcluster.cn/ws/';
+
+        // 公共 TURN 服务器配置
+        const ICE_SERVERS = [
+            { urls: 'stun:stun.l.google.com:19302' },
+            {
+                urls: [
+                    'turn:47.242.61.67:3478?transport=udp',
+                    'turn:47.242.61.67:3478?transport=tcp',
+                    'turns:47.242.61.67:5349'
+                ],
+                username: 'webrtc',
+                credential: '123456'
+            }
+        ];
+
+        let ws;
+        let pc;
+
+        function log(message) {
+            const now = new Date().toLocaleTimeString();
+            logOutput.innerHTML += `[${now}] ${message}\n`;
+            logOutput.scrollTop = logOutput.scrollHeight;
+        }
+
+        async function start() {
+            log('🚀 正在启动发送端...');
+
+            try {
+                // 1. 获取本地视频流
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                localVideo.srcObject = stream;
+                log('✅ 成功获取本地摄像头视频流。');
+
+                // 2. 创建 RTCPeerConnection
+                pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+                log('✅ RTCPeerConnection 已创建。');
+
+                // 将本地流添加到 peer connection
+                stream.getTracks().forEach(track => {
+                    pc.addTrack(track, stream);
+                });
+                
+                // 3. 连接信令服务器
+                ws = new WebSocket(SIGNALING_SERVER_URL);
+
+                ws.onopen = () => {
+                    log('✅ WebSocket 连接成功，正在注册为发送端...');
+                    statusInfo.textContent = '状态: 已连接信令服务器';
+                    statusInfo.className = 'status connected';
+                    
+                    // 注册为发送端，附带设备 ID
+                    ws.send(JSON.stringify({
+                        type: 'register',
+                        role: 'sender',
+                        deviceId: deviceId
+                    }));
+                };
+
+                ws.onmessage = async (event) => {
+                    const data = JSON.parse(event.data);
+                    log(`📥 收到信令消息: ${data.type}`);
+
+                    if (data.type === 'offer' && data.from === 'viewer') {
+                        // 4. 收到接收端发来的 offer
+                        log('📥 收到来自接收端的 offer。');
+                        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+                        
+                        // 5. 创建并发送 answer
+                        const answer = await pc.createAnswer();
+                        await pc.setLocalDescription(answer);
+                        log('📤 创建并发送 answer 给接收端。');
+                        ws.send(JSON.stringify({
+                            type: 'answer',
+                            deviceId: deviceId,
+                            target: 'viewer',
+                            answer: answer
+                        }));
+                    } else if (data.type === 'ice-candidate') {
+                        // 6. 添加接收端发来的 ICE candidate
+                        log('📥 收到来自接收端的 ICE candidate。');
+                        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+                    }
+                };
+
+                pc.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        // 7. 收集到本地 ICE candidate 后发给接收端
+                        log('📤 发现并发送本地 ICE candidate。');
+                        ws.send(JSON.stringify({
+                            type: 'ice-candidate',
+                            deviceId: deviceId,
+                            target: 'viewer',
+                            candidate: event.candidate
+                        }));
+                    } else {
+                        log('✅ ICE candidate 收集完成。');
+                    }
+                };
+
+                ws.onclose = () => {
+                    log('❌ WebSocket 连接已关闭。');
+                    statusInfo.textContent = '状态: 连接已断开';
+                    statusInfo.className = 'status disconnected';
+                };
+
+                ws.onerror = (error) => {
+                    log(`❌ WebSocket 错误: ${error.message}`);
+                    statusInfo.textContent = '状态: 连接错误';
+                    statusInfo.className = 'status disconnected';
+                };
+
+            } catch (err) {
+                log(`❌ 启动失败: ${err.name} - ${err.message}`);
+                console.error(err);
+                statusInfo.textContent = '状态: 启动失败';
+                statusInfo.className = 'status disconnected';
+            }
+        }
+
+        // 页面加载完成后启动
+        window.onload = start;
+    </script>
+</body>
+</html>

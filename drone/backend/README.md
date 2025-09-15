@@ -20,11 +20,10 @@ pip install -r requirements.txt
 ```
 2. 配置环境变量：
 ```bash
-cp .env.example .env
 ```
 3. 启动服务：
 ```bash
-uvicorn app.main:app --reload
+python app.py
 ```
 
 ## 项目结构
@@ -32,12 +31,16 @@ uvicorn app.main:app --reload
 ```
 backend/
 ├── app/
-│   ├── api/                # 路由模块
-│   ├── core/               # 配置 & 初始化
+│   ├── api/                # api请求模块
 │   ├── models/             # SQLAlchemy 模型
-│   ├── schemas/            # Pydantic 模型
-│   ├── services/           # 业务逻辑层
-│   └── main.py             # FastAPI 启动入口
+│   ├── schemas/            # 预留
+│   ├── services/           # websocket 服务层
+│   │   ├── server.py       # 整体websocket服务，管理设备的接入和使用
+│   │   └── video_stream.py # 测试视频传输
+│   ├── static/             # 静态文件
+│   ├── config.py           # 整体参数配置
+│   ├── extension.py        # 数据库初始化
+│   └── app.py              # FastAPI 启动入口
 ├── .env                    # 环境变量
 ├── requirements.txt
 └── README.md

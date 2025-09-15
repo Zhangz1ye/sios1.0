@@ -1,43 +1,42 @@
 <template>
   <div class="sidebar right-panel">
-    <h3>Drone Swarm Pool</h3>
+    <h3>Drone List</h3>
     <div class="swarm-content">
-      <ul class="swarm-list">
-        <li class="swarm-card" v-for="swarm in sortedSwarms" :key="swarm.id">
-          <input type="checkbox" v-model="selectedSwarms" :value="swarm">
-          <div class="swarm-header">
-            {{ swarm.name }} <span class="status">({{ swarm.status }})</span>
+      <ul class="drone-list">
+        <li
+          class="drone-card"
+          v-for="drone in drones"
+          :key="drone.DNo"
+          :class="{ selected: selectedDrones.includes(drone.DNo) }"
+          @click="toggleDroneSelection(drone.DNo)"
+        >
+          <img :src="defaultImage" alt="Drone Image" class="drone-image" />
+          <div class="drone-info">
+            <div class="drone-name">{{ drone.name }}</div>
+            <div><strong>Battery:</strong> {{ drone.battery }}%</div>
+            <div><strong>Status:</strong> {{ drone.status }}</div>
+            <div><strong>Memory:</strong> {{ drone.memory }} MB</div>
           </div>
-
-          <ul class="drone-list">
-            <li class="drone-card" v-for="drone in swarm.drones" :key="drone.id">
-              <div class="drone-header">{{ drone.name }}</div>
-              <div class="drone-info">
-                <div><strong>Battery:</strong> {{ drone.battery }}%</div>
-                <div><strong>Status:</strong> {{ drone.status }}</div>
-              </div>
-            </li>
-          </ul>
         </li>
       </ul>
     </div>
 
-    <!-- 固定在底部的按钮 -->
+    <!-- 固定底部按钮 -->
     <div class="fixed-button-container">
-      <button class="assign-swarm-btn" @click="identifySelectedSwarms">
-        识别
-      </button>
-      <button class="assign-swarm-btn" @click="reconnaissanceSelectedSwarms">
-        侦察
-      </button>
+      <button class="assign-swarm-btn" @click="identifySelectedDrones">识别</button>
+      <button class="assign-swarm-btn" @click="reconnaissanceSelectedDrones">侦察</button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { fetchClusters } from '../../services/swarm';
+import { fetchDevices } from '../../services/swarm';
 import { assignIdentifyTask, assignDetectionnTask } from '../../services/task';
+import { useRouter } from 'vue-router';
+import { useTaskStore } from '../../store/taskStore';
+const router = useRouter();
+const taskStore = useTaskStore();
 
 const props = defineProps({
   selectedRegion: {
@@ -46,65 +45,71 @@ const props = defineProps({
   }
 });
 
-const swarms = ref([]);
-const selectedSwarms = ref([]);
+const drones = ref([]);
+const selectedDrones = ref([]);  // 保存 drone.id
+const defaultImage = '/car1.png';
 
 onMounted(async () => {
-  async function loadSwarms() {
-    try {
-      const response = await fetchClusters();
-      swarms.value = response;
-    } catch (error) {
-      console.error(error);
-    }
+  try {
+    const response = await fetchDevices();
+    drones.value = response;
+    console.log("获取无人机成功", drones.value);
+  } catch (error) {
+    console.error("获取无人机失败", error);
   }
-  await loadSwarms();
 });
 
-const sortedSwarms = computed(() =>
-  [...swarms.value].sort((a, b) => {
-    const priority = { 'Idle': 1, 'Charging': 2, 'In Mission': 3 };
-    return priority[a.status] - priority[b.status];
-  })
-);
-
-// 分配多个集群进行识别任务
-const identifySelectedSwarms = async () => {
-  if (props.selectedRegion.length === 0) {
-    alert('请先选择区域！');
-    return;
-  }
-  if (selectedSwarms.value.length === 0) {
-    alert('请选择至少一个集群！');
-    return;
-  }
-  try {
-    for (const swarm of selectedSwarms.value) {
-      await assignIdentifyTask(swarm.id, props.selectedRegion);
-    }
-    alert(`成功将 ${selectedSwarms.value.map(swarm => swarm.name).join(', ')} 部署进行识别任务！`);
-  } catch (err) {
-    console.error(err);
-    alert('分配识别任务失败！');
+// 多选无人机：根据 id 增删
+const toggleDroneSelection = (droneId) => {
+  console.log("切换无人机选择状态", droneId);
+  const index = selectedDrones.value.indexOf(droneId);
+  if (index === -1) {
+    selectedDrones.value.push(droneId);
+  } else {
+    selectedDrones.value.splice(index, 1);
   }
 };
 
-// 分配多个集群进行侦察任务
-const reconnaissanceSelectedSwarms = async () => {
+
+// 分配识别任务
+const identifySelectedDrones = async () => {
   if (props.selectedRegion.length === 0) {
     alert('请先选择区域！');
     return;
   }
-  if (selectedSwarms.value.length === 0) {
-    alert('请选择至少一个集群！');
+  if (selectedDrones.value.length === 0) {
+    alert('请选择至少一台无人机！');
     return;
   }
   try {
-    for (const swarm of selectedSwarms.value) {
-      await assignDetectionnTask(swarm.id, props.selectedRegion);
+    let task = await assignIdentifyTask(selectedDrones.value, props.selectedRegion);
+    alert(`成功分配识别任务给 ${selectedDrones.value.length} 台无人机`);
+    taskStore.setTask(selectedDrones.value, props.selectedRegion, 'identify', task.task_id);
+    router.push('/mapping');  // 修改为你目标页的路由路径
+  } catch (err) {
+    console.error(err);
+    alert('分配识别任务失败！');
 
-    }
-    alert(`成功将 ${selectedSwarms.value.map(swarm => swarm.name).join(', ')} 分配至所选区域进行侦察任务！`);
+  }
+};
+
+// 分配侦察任务
+const reconnaissanceSelectedDrones = async () => {
+  if (props.selectedRegion.length === 0) {
+    alert('请先选择区域！');
+    return;
+  }
+  if (selectedDrones.value.length === 0) {
+    alert('请选择至少一台无人机！');
+    return;
+  }
+  try {
+    let task = await assignDetectionnTask(selectedDrones.value, props.selectedRegion);
+    alert(`成功分配侦察任务给 ${selectedDrones.value.length} 台无人机`);
+    taskStore.setTask(selectedDrones.value, props.selectedRegion, 'recon', task.task_id);
+
+    router.push('/mapping');  // 修改为你目标页的路由路径
+
   } catch (err) {
     console.error(err);
     alert('分配侦察任务失败！');
@@ -112,6 +117,14 @@ const reconnaissanceSelectedSwarms = async () => {
 };
 </script>
 
+<style scoped>
+/* 省略未改动的样式，仅保留关键样式 */
+.drone-card.selected {
+  background: rgba(229, 6, 40, 0.95);
+  border-color: #00ffff;
+  box-shadow: 0 0 15px #00ffff;
+}
+</style>
 <style scoped>
 .fixed-button-container {
   display: flex;
@@ -136,6 +149,7 @@ const reconnaissanceSelectedSwarms = async () => {
   font-family: 'Orbitron', sans-serif;
   overflow-y: auto;
   max-height: 80vh;
+  scrollbar-width: none;
 }
 
 h3 {
@@ -144,67 +158,70 @@ h3 {
   margin-bottom: 1rem;
 }
 
-.swarm-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.swarm-card {
-  background: rgba(0, 40, 50, 0.95);
-  border: 2px solid #00ffcc;
-  border-radius: 10px;
-  padding: 0.75rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 0 12px #00ccff;
-}
-
-.swarm-header {
-  font-weight: bold;
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-  color: #00ffcc;
-}
 
 .status {
   font-size: 0.9rem;
   color: #0ff;
 }
-
 .drone-list {
   list-style: none;
-  padding-left: 0.5rem;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+
+.drone-image {
+  width: 80px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-right: 1rem;
+  border: 1px solid #00ffe7;
+}
+
+.drone-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: #0ff;
+}
+
+.drone-name {
+  font-weight: bold;
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+  color: #00ffcc;
 }
 
 .drone-card {
-  background: rgba(0, 20, 30, 0.9);
-  border: 1px solid #00ffcc;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  background: rgba(0, 40, 50, 0.95);
+  border: 2px solid #00ffcc;
+  border-radius: 10px;
   padding: 0.5rem;
-  margin-bottom: 0.5rem;
-  box-shadow: 0 0 6px #00ccff;
-  transition: transform 0.2s ease;
+  box-shadow: 0 0 12px #00ccff;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .drone-card:hover {
   transform: scale(1.02);
+  box-shadow: 0 0 16px #00faff;
 }
 
-.drone-header {
-  font-weight: bold;
-  font-size: 1rem;
-  margin-bottom: 0.25rem;
-  color: #00ffcc;
-}
-
-.drone-info {
-  font-size: 0.85rem;
-  margin-bottom: 0.4rem;
+.drone-card.selected {
+  background: rgba(229, 6, 40, 0.95);
+  border-color: #00ffff;
+  box-shadow: 0 0 15px #00ffff;
 }
 
 .assign-btn {
   background-color: transparent;
-  color: #00ffe7;
+  color: #232827;
   border: 1px solid #00ffe7;
   padding: 0.3rem 0.6rem;
   border-radius: 5px;

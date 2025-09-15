@@ -1,29 +1,5 @@
 <template>
-  <div
-    class="nav-wrapper"
-    @mouseenter="isExpanded = true"
-    @mouseleave="isExpanded = false"
-  >
-    <nav class="nav" :class="{ expanded: isExpanded }">
-      <div class="nav-header" v-if="isExpanded">
-        <h2>Drone Swarm Center</h2>
-      </div>
 
-      <ul v-if="isExpanded">
-        <li v-for="item in navItems" :key="item.name">
-          <router-link :to="item.path">
-            <img :src="item.icon" class="icon" />
-            {{ item.label }}
-          </router-link>
-        </li>
-      </ul>
-
-      <!-- 折叠图标，仅在折叠状态显示 -->
-      <div v-else class="collapsed-icon">
-        <img src="/src/assets/icons/menu.png" class="icon-large" />
-      </div>
-    </nav>
-  </div>
 </template>
 
 <script setup>
@@ -32,12 +8,15 @@ import { ref } from 'vue';
 const isExpanded = ref(false);
 
 const navItems = [
-  { path: '/', label: 'Dashboard', icon: '/src/assets/icons/dashboard.png' },
-  { path: '/task', label: 'Task Allocation', icon: '/src/assets/icons/task.png' },
-  { path: '/mapping', label: 'Mapping', icon: '/src/assets/icons/map.png' },
-  { path: '/object', label: 'Object Detecting', icon: '/src/assets/icons/object.png' },
-  { path: '/swarm', label: 'Swarm Control', icon: '/src/assets/icons/swarm.png' },
-  { path: '/setting', label: 'Setting', icon: '/src/assets/icons/setting.png' },
+  { path: '/', label: 'Dashboard', icon: '/assets/icons/dashboard.png' },
+  { path: '/task', label: 'Task Allocation', icon: '/assets/icons/task.png' },
+  { path: '/mapping', label: 'Mapping', icon: '/assets/icons/map.png' },
+  { path: '/object', label: 'Object Detecting', icon: '/assets/icons/object.png' },
+  { path: '/swarm', label: 'Swarm Control', icon: '/assets/icons/swarm.png' },
+  { path: '/setting', label: 'Setting', icon: '/assets/icons/setting.png' },
+  { path: '/test', label: 'Test', icon: '/assets/icons/test-tube.svg' },
+  { path: '/management', label: 'Management', icon: '/assets/icons/management.png' },
+  { path: '/collaborate', label: 'Collaborate', icon: '/assets/icons/dashboard.png' }
 ];
 </script>
 
