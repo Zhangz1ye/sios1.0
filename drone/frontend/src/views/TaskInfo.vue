@@ -1229,12 +1229,13 @@ export default {
             this.addAssignmentLog('info', '进入任务分配状态：请选择任务类型、输入任务名称并选择设备');
         },
 
-        confirmAssignment() {
-            if (!this.assignmentDetails.taskName) {
+        async confirmAssignment() {
+            if (!this.assignmentDetails.taskName || !this.assignmentDetails.taskName.trim()) {
                 this.addAssignmentLog('warning', '请输入任务名称');
                 return;
             }
-            if (this.assignmentDetails.selectedDevices.length === 0) {
+
+            if (!this.assignmentDetails.selectedDevices || this.assignmentDetails.selectedDevices.length === 0) {
                 this.addAssignmentLog('warning', '请至少选择一个设备');
                 return;
             }
@@ -1242,60 +1243,64 @@ export default {
             const deviceNames = this.assignmentDetails.selectedDevices.map(id => this.deviceNameById(id)).join(', ');
             this.addAssignmentLog('info', `开始将任务 "${this.assignmentDetails.taskName}" 分配给设备: ${deviceNames}...`);
             this.assignmentProgress = 0;
-            const startTime = performance.now(); // 记录开始时间
 
-            const animateProgress = (timestamp) => {
-                const elapsedTime = timestamp - startTime;
-                let progress = (elapsedTime / 400) * 100; // 500毫秒内完成，所以用400ms来作为基准
-                progress = Math.min(100, progress); // 确保进度不超过100%
-                this.assignmentProgress = Math.floor(progress);
+            try {
+                // ===== 1. 调用后端接口 =====
+                const payload = {
+                    name: this.assignmentDetails.taskName,
+                    type: this.assignmentDetails.taskType || "默认类型",
+                    deviceIds: [...this.assignmentDetails.selectedDevices],
+                    force: false
+                };
 
-                if (progress < 100) {
-                    requestAnimationFrame(animateProgress);
-                } else {
-                    this.assignmentProgress = 100;
-                    const endTime = performance.now();
-                    const timeTaken = (endTime - startTime).toFixed(2); // 计算并保留两位小数
-                    
-                    // 添加新任务到任务列表
-                    const newTaskColor = this.getTaskColor();
-                    const newTaskId = this.runningTasks.length > 0 ? Math.max(...this.runningTasks.map(t => t.id)) + 1 : 1;
-                    const newTask = {
-                        id: newTaskId,
-                        name: this.assignmentDetails.taskName,
-                        progress: 0,
-                        deviceIds: [...this.assignmentDetails.selectedDevices],
-                        color: newTaskColor,
-                        requiredPower: Math.floor(Math.random() * 50) + 80,
-                        history: [
-                            '任务已创建',
-                            `分配任务所需时间: ${timeTaken}ms`,
-                        ]
-                    };
-                    this.runningTasks.push(newTask);
-                    
-                    // 切换到新分配的任务详情界面
-                    this.selectedTaskId = newTaskId;
-                    this.handleTaskClick(newTaskId);
-                    
-                    this.assignmentDetails.selectedDevices.forEach(id => {
-                        const device = this.devices.find(d => d.id === id);
-                        if (device) {
-                            device.load = Math.min(95, device.load + 10);
-                            device.assignedTaskColor = newTaskColor;
+                const resp = await axios.post("/api/taskinfo/addtasks", payload);
+
+                if (resp.status === 201) {
+                    const taskData = resp.data;
+                    this.addAssignmentLog('success', `任务 "${taskData.name}" 已成功分配，任务ID: ${taskData.taskId}`);
+
+                    // ===== 2. 刷新前端任务 & 设备数据 =====
+                    await this.fetchTasks();
+                    await this.fetchDevices();
+
+                    // ===== 3. 进度动画效果 =====
+                    const startTime = performance.now();
+                    const animateProgress = (timestamp) => {
+                        const elapsedTime = timestamp - startTime;
+                        let progress = (elapsedTime / 400) * 100;
+                        progress = Math.min(100, progress);
+                        this.assignmentProgress = Math.floor(progress);
+
+                        if (progress < 100) {
+                            requestAnimationFrame(animateProgress);
+                        } else {
+                            this.assignmentProgress = 100;
+                            const endTime = performance.now();
+                            const timeTaken = (endTime - startTime).toFixed(2);
+
+                            this.addAssignmentLog('info', `任务分配完成，总耗时 ${timeTaken}ms`);
+
+                            // 切换到新任务详情
+                            this.selectedTaskId = taskData.taskId;
+                            this.handleTaskClick(taskData.taskId);
+
+                            // 重置状态
+                            setTimeout(() => {
+                                this.isAssigning = false;
+                                this.assignmentProgress = 0;
+                                this.assignmentDetails = { taskType: null, taskName: '', selectedDevices: [] };
+                            }, 800);
                         }
-                    });
-
-                    setTimeout(() => {
-                        this.isAssigning = false;
-                        this.assignmentProgress = 0;
-                        this.assignmentDetails = { taskType: null, taskName: '', selectedDevices: [] };
-                    }, 800);
+                    };
+                    requestAnimationFrame(animateProgress);
                 }
-            };
-
-            requestAnimationFrame(animateProgress);
+            } catch (error) {
+                console.error("任务分配失败:", error);
+                this.addAssignmentLog('error', error.response?.data?.error || "任务分配失败");
+                this.assignmentProgress = 0;
+            }
         },
+
 
         cancelAssignment() {
             this.addAssignmentLog('warning', '任务分配已取消');

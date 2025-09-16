@@ -1,6 +1,6 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 # from flask_jwt_extended import jwt_required
-from models.all import Cluster, Device, Task, Region, RegionTask, RealtimeInfo
+from models.all import Cluster, Device, Task, Region, RegionTask, RealtimeInfo, TaskStatus, TaskType
 from extensions import db
 from flask_cors import CORS
 bp = Blueprint('taskinfo', __name__)
@@ -70,3 +70,93 @@ def get_devices():
     except Exception as e:
         print(f"Error fetching devices: {e}")
         return jsonify({"error": "Failed to fetch device data", "details": str(e)}), 500
+    
+
+
+@bp.route('/addtasks', methods=['POST'])
+def create_task_and_assign_devices():
+    """
+    接受 JSON:
+    {
+      "name": "任务名称",                (必填)
+      "type": "区域识别",                (必填，任务类型)
+      "deviceIds": [1,2,3],             (必填或可为空数组)
+      "force": false                    (可选, 若为 true 则覆盖已分配设备)
+    }
+    返回:
+    201 { "taskId": 123, "name": "...", "completion": 0.0 }
+    4xx/5xx 错误
+    """
+    payload = request.get_json() or {}
+    name = payload.get('name')
+    task_type_name = payload.get('type')
+    # cluster_id = payload.get('clusterId')
+    cluster_id = 1
+    device_ids = payload.get('deviceIds', [])
+    force = bool(payload.get('force', False))
+
+    if not name or not str(name).strip():
+        return jsonify({"error": "任务名称 (name) 必填"}), 400
+    if not task_type_name or not str(task_type_name).strip():
+        return jsonify({"error": "任务类型 (type) 必填"}), 400
+    try:
+        # 使用显式事务
+        # （flush 后 task.TaskNo 会回填）
+        # 如果得到的任务类型与所有已经创建的任务类型名称不符，则创建新的任务类型ID，任务类型名称为传入的type;否则使用已有的任务类型ID
+
+        # 第1步：查找或创建任务类型
+        task_type = TaskType.query.filter_by(name=task_type_name.strip()).first()
+        if not task_type:
+            # 如果任务类型不存在，则创建新的任务类型
+            task_type = TaskType(name=task_type_name.strip())
+            db.session.add(task_type)
+            db.session.flush()  # 刷新会话，以便获取新创建的 TypeID    
+        type_id = task_type.TypeID
+         # 第2步：创建新任务
+        task = Task(name=name.strip(), completion=0.0, TypeID=type_id , CNo=cluster_id)
+        db.session.add(task)
+        db.session.flush()  # 让 task.TaskNo 可用
+
+        task_id = task.TaskNo
+
+        # 绑定设备（如果有）
+        if device_ids:
+            # 把要修改的设备行锁定，防止并发冲突（在支持行锁的 DB 上有效）
+            devices = db.session.query(Device).filter(Device.DNo.in_(device_ids)).with_for_update().all()
+
+            found_ids = [d.DNo for d in devices]
+            missing = list(set(device_ids) - set(found_ids))
+            if missing:
+                db.session.rollback()
+                return jsonify({"error": "部分设备未找到", "missing": missing}), 404
+
+            # 检查是否已有任务（可选行为）
+            already_assigned = [d.DNo for d in devices if d.TaskNo and d.TaskNo != task_id]
+            if already_assigned and not force:
+                db.session.rollback()
+                return jsonify({
+                    "error": "请求的某些设备已被其他任务占用",
+                    "assigned": already_assigned
+                }), 409
+
+            # 执行绑定：把设备的 TaskNo 设为新建任务号
+            for d in devices:
+                d.TaskNo = task_id
+                if cluster_id:
+                    d.CNo = cluster_id
+                db.session.add(d)
+
+                # 可选：创建一条任务状态记录（方便前端/日志）
+                ts = TaskStatus(TaskNo=task_id, DNo=d.DNo, status='assigned')
+                db.session.add(ts)
+
+        db.session.commit()
+
+        resp = {"taskId": task_id, "name": task.name, "completion": task.completion}
+        return jsonify(resp), 201
+
+    except Exception as e:
+        db.session.rollback()
+        # 打印日志方便调试
+        import traceback; traceback.print_exc()
+        return jsonify({"error": "创建任务失败", "details": str(e)}), 500

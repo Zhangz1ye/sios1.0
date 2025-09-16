@@ -51,3 +51,5 @@ def get_devices():
     except Exception as e:
         print(f"Error fetching devices: {e}")
         return jsonify({"error": "Failed to fetch device data", "details": str(e)}), 500
+    
+
